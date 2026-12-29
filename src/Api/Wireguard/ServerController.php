@@ -70,7 +70,7 @@ final class ServerController
                     "iptables -A FORWARD -i %interface% -o wg0 -m state --state RELATED,ESTABLISHED -j ACCEPT",
                 ],
                 'post_down' => [
-                    "iptables -t nat -A POSTROUTING -s %net%/24 -o %interface% -j MASQUERADE",
+                    "iptables -t nat -D POSTROUTING -s %net%/24 -o %interface% -j MASQUERADE",
                     "iptables -D FORWARD -i wg0 -o %interface% -j ACCEPT",
                     "iptables -D FORWARD -i %interface% -o wg0 -m state --state RELATED,ESTABLISHED -j ACCEPT",
                 ],
