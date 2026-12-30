@@ -1,0 +1,50 @@
+<?php
+
+require_once dirname(__DIR__) . '/vendor/autoload.php';
+
+use App\Api\Controllers\PeerController;
+use App\Api\Middlewares\PrivateMiddleware;
+use App\Web\Controllers\HomeController;
+use Psr\Http\Message\ServerRequestInterface;
+use Symfony\Component\Cache\Adapter\ArrayAdapter;
+use Symfony\Component\Cache\Adapter\FilesystemAdapter;
+use Touch\Application;
+use Touch\Core\Kernel;
+use Touch\Http\CacheRateLimitStorage;
+use Touch\Http\RateLimit;
+use Touch\Plugin\Eloquent\EloquentProvider;
+use Touch\Plugin\Twig\TwigProvider;
+
+// APP_CONFIG solo se usa en las pruebas; en el servidor se lee config.yml.
+$config = getenv('APP_CONFIG') ?: 'config.yml';
+$kernel = new Kernel(dirname(__DIR__) . '/' . $config);
+$kernel->addProvider(new EloquentProvider());
+$kernel->addProvider(new TwigProvider(errorPages: true));
+$app = Application::create($kernel);
+
+$app->route()->get("/{slug}", [HomeController::class, 'index']);
+
+// Limita los intentos del codigo de 6 digitos durante los 15 minutos que dura un link.
+// El limite por IP va primero, para que una sola IP no agote el limite del link.
+// En las pruebas los contadores quedan en memoria, para que no pasen de una prueba a otra.
+$storage = new CacheRateLimitStorage(
+    $config === 'config.testing.yml'
+        ? new ArrayAdapter()
+        : new FilesystemAdapter('rate', directory: dirname(__DIR__) . '/var/rate-limit')
+);
+$app->route()
+    ->post("/{slug}", [HomeController::class, 'peer'])
+    ->middleware(new RateLimit($storage, 'otp-ip', max: 10, perSeconds: 900))
+    ->middleware(new RateLimit(
+        $storage,
+        'otp-link',
+        max: 30,
+        perSeconds: 900,
+        by: fn(ServerRequestInterface $request): string => $request->getUri()->getPath(),
+    ));
+
+$app->route()
+    ->post("/api/peer/link", [PeerController::class, 'link'])
+    ->middleware(new PrivateMiddleware($app->getContainer()));
+
+return $app;

@@ -1,0 +1,9 @@
+# Configuración de las pruebas (composer test). No la uses en un servidor.
+env: testing
+debug: true
+databases:
+  default: sqlite
+  sqlite:
+    driver: sqlite
+    path: ':memory:'
+key_public: ${TEST_KEY_PUBLIC}
