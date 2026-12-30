@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Api;
+namespace App\Api\Controllers;
 
 use App\Domain\AuthInterface;
 use App\Models\User;

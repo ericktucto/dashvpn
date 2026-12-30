@@ -11,10 +11,10 @@ import {
 } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { TrashIcon } from 'lucide-vue-next';
-import { deletePeer, type Peer } from '../../services/fetch';
+import { deletePeer, type Peer } from '../services/fetch';
 import { computed, ref } from 'vue';
 import { toast } from 'vue-sonner';
-import { useCrudStore } from '../../stores/crud';
+import { useCrudStore } from '../stores/crud';
 
 const crudStore = useCrudStore()
 

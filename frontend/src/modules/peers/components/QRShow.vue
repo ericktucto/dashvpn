@@ -8,7 +8,7 @@ import {
     DialogTrigger,
 } from '@/components/ui/dialog'
 import { QrCodeIcon } from 'lucide-vue-next';
-import { getConfigPeer, type Peer } from '../../services/fetch';
+import { getConfigPeer, type Peer } from '../services/fetch';
 import QRCode from 'qrcode'
 import { ref } from 'vue';
 

@@ -11,7 +11,7 @@ import {
     DialogTrigger,
 } from '@/components/ui/dialog'
 import { LinkIcon } from 'lucide-vue-next';
-import { getLink, type Peer } from '../../services/fetch';
+import { getLink, type Peer } from '../services/fetch';
 import { reactive } from 'vue';
 import { toast } from 'vue-sonner';
 import { isAxiosError } from 'axios';

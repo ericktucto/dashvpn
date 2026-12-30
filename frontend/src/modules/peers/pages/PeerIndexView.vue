@@ -11,13 +11,13 @@ import ContainerCenter from '@/layouts/ContainerCenter.vue';
 import { onMounted, ref } from 'vue';
 import { deletePeer, getPeers, type Peer } from '../services/fetch';
 import { toast } from 'vue-sonner';
-import RowSave from '../components/organisms/RowSave.vue';
+import RowSave from '../components/RowSave.vue';
 import { isAxiosError } from 'axios';
-import RowPeerMobile from '../components/organisms/RowPeerMobile.vue';
-import TableRowPeer from '../components/organisms/TableRowPeer.vue';
-import DialogSave from '../components/organisms/DialogSave.vue';
+import RowPeerMobile from '../components/RowPeerMobile.vue';
+import TableRowPeer from '../components/TableRowPeer.vue';
+import DialogSave from '../components/DialogSave.vue';
 import { getServer } from '@/modules/server/services/fetch';
-import type { AxiosErrorResponse } from '@/types';
+import type { AxiosErrorResponse } from '@/types/api';
 import { useRouter } from 'vue-router';
 
 const router = useRouter()

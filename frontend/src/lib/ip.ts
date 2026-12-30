@@ -1,4 +1,4 @@
-import type Ip from "@/components/dashvpn/types/ip";
+import type Ip from "@/types/ip";
 
 export function str2Ip(ip: string): Ip {
     const parts = ip.split('.')

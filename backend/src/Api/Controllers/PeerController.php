@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Api\Wireguard;
+namespace App\Api\Controllers;
 
 use App\Domain\Wireguard\Ip;
 use App\Services\WireguardService;

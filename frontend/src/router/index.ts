@@ -1,7 +1,7 @@
 import { createWebHistory, createRouter } from 'vue-router'
 
 import auth from './middlewares/auth'
-import LoginView from '@/pages/auth/LoginView.vue'
+import LoginView from '@/modules/auth/pages/LoginView.vue'
 import ServerView from '@/modules/server/pages/ServerView.vue'
 import PeerIndexView from '@/modules/peers/pages/PeerIndexView.vue'
 import ServerNewView from '@/modules/server/pages/ServerNewView.vue'

@@ -2,9 +2,9 @@
 
 namespace App\Api;
 
-use App\Api\SharedLink\CreateController;
-use App\Api\Wireguard\PeerController;
-use App\Api\Wireguard\ServerController;
+use App\Api\Controllers\PeerController;
+use App\Api\Controllers\ServerController;
+use App\Api\Controllers\SharedLinkController;
 use League\Route\RouteGroup;
 use Override;
 use Touch\Http\Route;
@@ -26,7 +26,7 @@ final class WireguardRoutes extends Route
         $group->put('/peers/{slug}', [PeerController::class, 'update']);
         $group->delete('/peers/{slug}', [PeerController::class, 'destroy']);
 
-        $group->get('/peers/{slug}/share', [CreateController::class, 'index']);
+        $group->get('/peers/{slug}/share', [SharedLinkController::class, 'index']);
         $group->get('/peers/{slug}/config', [PeerController::class, 'config']);
     }
 }

@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Api\SharedLink;
+namespace App\Api\Controllers;
 
 use App\Builders\PeerConfig;
 use App\Builders\Signature;
@@ -12,7 +12,7 @@ use Touch\Http\Response;
 use GuzzleHttp\Client;
 
 
-final class CreateController
+final class SharedLinkController
 {
     protected string $shared_api = '';
     /**

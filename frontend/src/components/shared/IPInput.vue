@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type Ip from '../types/ip';
+import type Ip from '@/types/ip';
 import { Input } from '@/components/ui/input';
 
 const model = defineModel<Ip>({

@@ -4,10 +4,10 @@ import { Input } from '@/components/ui/input';
 import { TableCell, TableRow } from '@/components/ui/table';
 import { BanIcon, PlusIcon, SaveIcon } from 'lucide-vue-next';
 import { computed, ref } from 'vue';
-import { getNextAddress, postPeer, type Peer } from '../../services/fetch';
+import { getNextAddress, postPeer, type Peer } from '../services/fetch';
 import { isAxiosError } from 'axios';
 import { toast } from 'vue-sonner';
-import { useCrudStore } from '../../stores/crud';
+import { useCrudStore } from '../stores/crud';
 import { v4 as uuidv4 } from 'uuid';
 import AllowedIpButton from './AllowedIpButton.vue';
 

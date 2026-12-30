@@ -11,7 +11,7 @@ import {
 } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { ref } from 'vue';
-import { getNextAddress, postPeer, type Peer } from '../../services/fetch';
+import { getNextAddress, postPeer, type Peer } from '../services/fetch';
 import { PlusIcon } from 'lucide-vue-next';
 import { Label } from '@/components/ui/label';
 import { isAxiosError } from 'axios';

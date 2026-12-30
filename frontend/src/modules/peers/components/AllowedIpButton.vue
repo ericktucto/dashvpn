@@ -11,7 +11,7 @@ import {
 } from '@/components/ui/dialog'
 import { ShieldCheck } from 'lucide-vue-next';
 import { ref } from 'vue';
-import InstructionsStack from '@/components/dashvpn/InstructionsStack.vue';
+import InstructionsStack from '@/components/shared/InstructionsStack.vue';
 
 const props = withDefaults(defineProps<{
     allowed: Array<string>

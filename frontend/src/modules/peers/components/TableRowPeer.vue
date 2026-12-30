@@ -1,33 +1,26 @@
 <script setup lang="ts">
-import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter, CardAction } from '@/components/ui/card';
-import { type Peer } from '../../services/fetch';
 import { computed, reactive } from 'vue';
+import type { Peer } from '../services/fetch';
+import DownloadPeerConf from './DownloadPeerConf.vue';
+import { TableCell, TableRow } from '@/components/ui/table';
+import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { BanIcon, EditIcon, SaveIcon } from 'lucide-vue-next';
 import QRShow from './QRShow.vue';
 import ConfirmDelete from './ConfirmDelete.vue';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import ShareLink from './ShareLink.vue';
-import DownloadPeerConf from '../../molecules/DownloadPeerConf.vue';
-import { handleUpdate } from '../../composables/useUpdatePeer';
-import { useCrudStore } from '../../stores/crud';
+import { handleUpdate } from '../composables/useUpdatePeer';
+import { useCrudStore } from '../stores/crud';
 import AllowedIpButton from './AllowedIpButton.vue';
 
 const crudStore = useCrudStore()
 
-const props = defineProps<{
-    peer: Peer
-}>()
-
-const emit = defineEmits<{
-    delete: []
-    updated: [form: Peer]
-}>()
-
 const editing = computed(() => crudStore.updating == props.peer.slug)
 const disabled = computed(() => {
-    if (crudStore.updating) {
+    if (crudStore.adding) {
+        return true
+    }
+    if (crudStore.updating && crudStore.updating != props.peer.slug) {
         return true
     }
     return false
@@ -43,6 +36,14 @@ const form = reactive<{
     allowedIps: [],
 })
 
+const props = defineProps<{
+    peer: Peer,
+}>()
+
+const emit = defineEmits<{
+    delete: []
+    updated: [form: Peer]
+}>()
 function handleEdit(peer: Peer) {
     crudStore.addProcess('updating', peer.slug)
     form.name = peer.name
@@ -58,37 +59,35 @@ async function onUpdatePeer(peer: Peer) {
 }
 </script>
 <template>
-    <Card>
-        <CardHeader>
-            <CardTitle>{{ peer.name }}</CardTitle>
-            <CardDescription>{{ peer.address }}</CardDescription>
-            <CardAction>
-                <span v-show="!editing">
-                    <AllowedIpButton :allowed="peer.allowed_ips" readOnly />
-                </span>
-                <span v-show="editing">
-                    <AllowedIpButton v-model:allowed="form.allowedIps" />
-                </span>
-            </CardAction>
-        </CardHeader>
-        <CardContent :class="[editing ? 'grid' : 'hidden']" class="space-y-4">
-            <Label>Nombre</Label>
-            <Input v-model="form.name" />
-            <Label>Interface Address</Label>
-            <Input v-model="form.address" />
-        </CardContent>
-        <CardFooter>
-            <div :class="[editing ? 'flex' : 'hidden']" class="justify-between w-full gap-6">
+    <TableRow>
+        <TableCell class="font-medium pl-8">
+            <span v-show="!editing">{{ peer.name }}</span>
+            <Input v-show="editing" v-model.trim="form.name" />
+        </TableCell>
+        <TableCell>
+            <span v-show="!editing">{{ peer.address }}</span>
+            <Input v-show="editing" v-model.trim="form.address" />
+        </TableCell>
+        <TableCell>
+            <span v-show="!editing">
+                <AllowedIpButton :allowed="peer.allowed_ips" readOnly />
+            </span>
+            <span v-show="editing">
+                <AllowedIpButton v-model:allowed="form.allowedIps" />
+            </span>
+        </TableCell>
+        <TableCell class="text-right pr-8">
+            <div :class="[editing ? 'flex' : 'hidden']" class="justify-end gap-6">
                 <Button variant="outline" @click="crudStore.removeProcess('updating')">
                     <BanIcon />
                     Cancelar
                 </Button>
                 <Button :disabled="!peer.name" @click="onUpdatePeer(peer)">
                     <SaveIcon />
-                    Guardar
+                    Actualizar
                 </Button>
             </div>
-            <div :class="[editing ? 'hidden' : 'inline-flex']" class="gap-2 justify-between w-full">
+            <div :class="[!editing ? 'inline-flex' : 'hidden']" class="gap-2">
                 <Button variant="secondary" @click="handleEdit(peer)" :disabled="disabled">
                     <EditIcon />
                 </Button>
@@ -97,6 +96,6 @@ async function onUpdatePeer(peer: Peer) {
                 <QRShow :peer="peer" />
                 <ConfirmDelete :peer="peer" @deleted="$emit('delete')" />
             </div>
-        </CardFooter>
-    </Card>
+        </TableCell>
+    </TableRow>
 </template>

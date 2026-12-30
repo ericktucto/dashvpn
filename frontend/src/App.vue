@@ -6,8 +6,8 @@ import { Button } from '@/components/ui/button';
 import { useRoute, useRouter } from 'vue-router';
 import { isAuthenticated } from './router/middlewares/auth';
 import { onMounted, ref, computed } from 'vue';
-import AsideContent from './components/dashvpn/AsideContent.vue';
-import AsideSheet from './components/dashvpn/AsideSheet.vue';
+import AsideContent from './components/shared/AsideContent.vue';
+import AsideSheet from './components/shared/AsideSheet.vue';
 
 const router = useRouter();
 const route = useRoute();

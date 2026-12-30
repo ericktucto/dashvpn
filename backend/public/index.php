@@ -2,10 +2,10 @@
 
 require __DIR__ . '/../vendor/autoload.php';
 
-use App\Api\AuthController;
+use App\Api\Controllers\AuthController;
 use App\Api\Middlewares\AuthMiddleware;
 use App\Api\Middlewares\PrivateMiddleware;
-use App\Api\SystemController;
+use App\Api\Controllers\SystemController;
 use App\Api\WireguardRoutes;
 use Touch\Application;
 use Touch\Core\Kernel;

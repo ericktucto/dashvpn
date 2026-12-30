@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import ContainerCenter from '@/layouts/ContainerCenter.vue';
-import FormSign from '@/modules/auth/components/organisms/FormSign.vue';
+import FormSign from '@/modules/auth/components/FormSign.vue';
 </script>
 <template>
     <ContainerCenter>

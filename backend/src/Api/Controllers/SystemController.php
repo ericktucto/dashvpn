@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Api;
+namespace App\Api\Controllers;
 
 use App\Services\SystemService;
 use Psr\Http\Message\ResponseInterface;

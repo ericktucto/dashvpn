@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import ContainerCenter from '@/layouts/ContainerCenter.vue';
-import ServerNewForm from '../components/organisms/ServerNewForm.vue';
+import ServerNewForm from '../components/ServerNewForm.vue';
 import { onMounted, ref } from 'vue';
 import { getServer } from '../services/fetch';
 import { str2Ip } from '@/lib/ip';
