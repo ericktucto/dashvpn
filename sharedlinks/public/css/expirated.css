@@ -27,6 +27,7 @@ body {
     justify-content: center;
     align-content: center;
     overflow: hidden;
+    text-align: center;
 }
 svg {
     width: 5rem;
@@ -39,4 +40,8 @@ h3 {
     font-size: 2.25rem;
     line-height: 2.5rem;
     font-weight: 700;
+}
+h3, p {
+    margin-left: 1rem;
+    margin-right: 1rem;
 }

@@ -16,7 +16,7 @@ use Touch\Plugin\Twig\TwigProvider;
 
 $kernel = new Kernel(dirname(__DIR__));
 $kernel->addProvider(new EloquentProvider());
-$kernel->addProvider(new TwigProvider());
+$kernel->addProvider(new TwigProvider(errorPages: true));
 $app = Application::create($kernel);
 
 $app->route()->get("/{slug}", [HomeController::class, 'index']);
