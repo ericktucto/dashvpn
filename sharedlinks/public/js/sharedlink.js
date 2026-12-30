@@ -14,9 +14,11 @@ createApp({
     mounted() {
         document.getElementById('formotp').classList.remove('hidden')
         if (!window.sharedlink.qr) return
+        // QRious guarda un byte por letra: se le pasan los bytes en UTF-8 para no perder tildes.
+        const bytes = new TextEncoder().encode(window.sharedlink.contents)
         new QRious({
             element: document.getElementById('qrcode'),
-            value: window.sharedlink.contents,
+            value: String.fromCharCode(...bytes),
             size: 300,
             padding: 20,
         })
