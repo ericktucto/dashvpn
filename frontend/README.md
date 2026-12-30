@@ -1,5 +1,73 @@
-# Vue 3 + TypeScript + Vite
+# Panel (frontend)
 
-This template should help get you started developing with Vue 3 and TypeScript in Vite. The template uses Vue 3 `<script setup>` SFCs, check out the [script setup docs](https://v3.vuejs.org/api/sfc-script-setup.html#sfc-script-setup) to learn more.
+Panel de DashVPN: Vue 3 + TypeScript + Vite + Tailwind CSS + shadcn-vue + Pinia.
+Habla con el [backend](../backend/README.md). No debe quedar expuesto a internet.
 
-Learn more about the recommended Project Setup and IDE Support in the [Vue Docs TypeScript Guide](https://vuejs.org/guide/typescript/overview.html#project-setup).
+## Requisitos
+
+- Node.js `^20.19.0` o `>=22.12.0`
+- pnpm
+
+Lo que se sirve es la carpeta `dist/`, asi que puedes compilar en otra maquina y
+copiar solo esa carpeta al servidor.
+
+## Compilar
+
+Desde `frontend/`:
+
+```bash
+cp .env.example .env
+pnpm install --frozen-lockfile
+pnpm run build
+```
+
+En `.env`, `VITE_API_URL` es la url del backend **vista desde tu navegador**, sin
+`/` final. Queda fijada al compilar: si la cambias, vuelve a compilar.
+
+Si pnpm se detiene con `ERR_PNPM_IGNORED_BUILDS` (`vue-demi`), compila asi:
+
+```bash
+node_modules/.bin/vue-tsc -b && node_modules/.bin/vite build
+```
+
+## Servidor web
+
+Apunta a `frontend/dist` y escucha solo en localhost, por ejemplo en
+`/etc/nginx/sites-available/dashvpn-panel`:
+
+```nginx
+server {
+    listen 127.0.0.1:8080;
+    root /var/www/dashvpn/frontend/dist;
+
+    location / {
+        try_files $uri $uri/ /index.html;
+    }
+}
+```
+
+```bash
+sudo ln -s /etc/nginx/sites-available/dashvpn-panel /etc/nginx/sites-enabled/
+sudo nginx -t && sudo systemctl reload nginx
+```
+
+Para entrar desde tu equipo, abre un tunel al panel y al backend, y visita
+`http://localhost:8080` (con `VITE_API_URL=http://localhost:8980`):
+
+```bash
+ssh -L 8080:127.0.0.1:8080 -L 8980:127.0.0.1:8980 usuario@tu-servidor
+```
+
+## Desarrollo
+
+```bash
+pnpm run dev
+```
+
+## Carpetas
+
+- `src/modules/{auth,peers,server}`: cada modulo con sus paginas, componentes y
+servicios
+- `src/components/shared`: componentes propios comunes
+- `src/components/ui`: componentes de shadcn-vue
+- `src/{layouts,lib,router,types}`

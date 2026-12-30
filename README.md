@@ -4,17 +4,20 @@ Dashboard ligero para Wireguard. Es para un uso básico. Adminstra tus peers.
 
 ## ¿Que contiene?
 
-- Dashboard (vue3 + tailwindcss + shadcn + pinia + vue-router + axios)
-- Backend (Touch Framework + sqlite3)
-- Web Público (Touch Framework + sqlite3)
+Tres aplicaciones, cada una en su carpeta y con su propio README:
 
-El frontend es vue3 + tailwindcss + shadcn + pinia + vue-router + axios, no debe
-ser expuesto al internet. Debes tener acceso de forma privada (por ejemplo mediante
-tunel ssh). El Backend es Touch Framework + sqlite3, que debe no debe ser expuesto,
-al igual que el frontend debes tener acceso de forma privada (por ejemplo mediante
-tunel ssh). El Web Público es Touch Framework + sqlite3, que debe ser expuesto al
-internet, por que sirve para compartir los peers mediante links y un código de 6
-dígitos.
+| Carpeta | Aplicación | Tecnologia | Guia |
+| --- | --- | --- | --- |
+| `backend/` | API que gestiona WireGuard | PHP (Touch Framework) + sqlite3 | [backend/README.md](backend/README.md) |
+| `sharedlinks/` | Web publico para compartir peers | PHP (Touch Framework) + sqlite3 | [sharedlinks/README.md](sharedlinks/README.md) |
+| `frontend/` | Panel | Vue 3 + Tailwind CSS + shadcn-vue + Pinia | [frontend/README.md](frontend/README.md) |
+
+Ademas, en `scripts/` estan `keygen.sh` (llaves publica y privada) y
+`wg-manager.sh` (lo que el backend ejecuta con `sudo` sobre WireGuard).
+
+El panel y el backend no deben exponerse a internet: accede de forma privada (por
+ejemplo mediante un tunel ssh). El web publico si debe estar expuesto, porque
+sirve para compartir los peers mediante links y un código de 6 dígitos.
 
 ## TODOS
 
@@ -22,23 +25,46 @@ Existen varias tareas y puedes encontrarlas en el archivo `TODO.md`.
 
 ## Instalación
 
-1. Clonar el repositorio: `git clone https://github.com/ericktucto/dashvpn.git`
-2. Levantar el servidor web: En la raíz del proyecto, ejecutar `composer install`,
-luego configura tu servidor web, por ejemplo con nginx (recuerda apuntar a
-`public` en lugar de `src`). No expongas el puerto, que viva en localhost, para
-mas detalles mira `BUILD.md`
-3. Levantar frontend: Entra a la carpeta `frontend` y ejecuta `npm ci` y luego
-ejecuta `npm run build`, luego configura tu servidor web, por ejemplo con nginx
-(recuerda apuntar a `dist` en lugar de `src`). No expongas el puerto, que viva en
-localhost.
-4. Web público: Entra a la carpeta `sharedlinks` y ejecuta `composer install` y
-luego configura tu servidor web, por ejemplo con nginx (recuerda apuntar a
-`public` en lugar de `src`). Este debe ser público, para que puedan compartir los
-peers que crees. Para mas detalles mira `sharedlinks/BUILD.md`
-5. Debes agregar pasar el script `wg-manager.sh` como si binario con el siguiente
-comando `sudo cp wg-manager.sh /usr/local/bin/wg-manager`, y debe permitir al usuario
-`www-data` ejecutar el binario con sudo sin la necesidad de ingresar contraseñas.
-Usa `visudo` y agrega `www-data ALL=(ALL) NOPASSWD: /usr/local/bin/wg-manager`
+Sigue las guias en este orden:
+
+1. [Backend](backend/README.md): dependencias, base de datos, llaves,
+`config.yml`, `wg-manager` y servidor web.
+2. [Web publico](sharedlinks/README.md): necesita la llave publica del backend.
+3. [Panel](frontend/README.md): `pnpm install --frozen-lockfile` y
+`pnpm run build`.
+4. [Primer uso](backend/README.md#primer-uso): crear el usuario, crear el
+servidor y levantar la interfaz.
+
+## Actualizar una instalación existente
+
+Las aplicaciones se movieron de carpeta. En una instalación anterior, desde la
+raíz del repositorio y despues de `git pull`:
+
+1. Comprueba que tienes PHP 8.4 (8.4.3 o posterior).
+2. Mueve los archivos del backend, que no estan en git. Hazlo antes de cualquier
+otra cosa: en la raíz ya no estan ignorados.
+
+    ```bash
+    mv config.yml app.db private.pem public.pem backend/
+    ```
+
+3. Instala las dependencias en `backend/` y en `sharedlinks/` con
+`composer install --no-dev --optimize-autoloader`. La carpeta `vendor/` de la
+raíz ya no se usa y puedes borrarla.
+4. En `backend/config.yml`:
+    - `private_key`: nueva ruta, `.../backend/private.pem`.
+    - `databases.sqlite.path`: `./app.db` (antes `../app.db`).
+    - `cors.origins`: ahora si se aplica (antes se admitia cualquier origen).
+    Debe ser `['*']` o los origenes exactos del panel.
+    - `jwt.key`: al menos 32 caracteres.
+    - `data.script` y `env: production`, como explica el
+    [README del backend](backend/README.md#4-configuración).
+5. En `sharedlinks/config.yml`, `databases.sqlite.path`: `./sharedlinks.db`
+(antes `../sharedlinks.db`). El archivo de la base de datos no se mueve.
+6. En nginx, el `root` del backend pasa de `public` a `backend/public`.
+7. Ajusta los permisos de
+[backend/](backend/README.md#6-permisos) y
+[sharedlinks/](sharedlinks/README.md#5-permisos).
 
 ## ¿Como contribuir al proyecto?
 
