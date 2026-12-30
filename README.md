@@ -69,6 +69,8 @@ antes que ya no se usan y puedes borrar: `vendor/`, `composer.lock` y
     [README del backend](backend/README.md#4-configuración).
 5. En `sharedlinks/config.yml`, `databases.sqlite.path`: `./sharedlinks.db`
 (antes `../sharedlinks.db`). El archivo de la base de datos no se mueve.
+Si tiene `key_public`, sigue tambien
+[estos pasos](sharedlinks/README.md#desde-una-versión-con-key_public).
 6. En nginx, el `root` del backend pasa de `public` a `backend/public`.
 7. Ajusta los permisos de
 [backend/](backend/README.md#6-permisos) y
