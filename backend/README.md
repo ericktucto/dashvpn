@@ -77,6 +77,9 @@ links, y es la misma url que recibe quien abre el link.
 - `cors.origins`: origenes desde los que se abre el panel, tal como los escribe
 el navegador (`http://localhost:8080`, sin `/` final), o `['*']`. El resto de
 `cors` no necesitas cambiarlo.
+Ojo: si el valor esta mal escrito (con `/` final, sin `http://`, sin ser una
+lista, con la lista vacia, o `['*']` con `credentials: true`), **todas** las
+rutas del backend responden 500. La causa sale en `/var/log/nginx/error.log`.
 
 - `jwt.key`: un string de **al menos 32 caracteres**; con menos, el login
 responde 401. Puedes generarlo con `openssl rand -hex 64`.
@@ -177,10 +180,25 @@ sudo wg show
 ```
 
 A partir de ahi los cambios de peers se aplican solos y la interfaz arranca con
-el sistema. Si cambias datos del servidor, reinicia con
-`sudo systemctl restart wg-quick@wg0`.
+el sistema.
+
+### Cambiar los datos del servidor
 
 > Ojo: guardar de nuevo la pantalla **Server** borra todos los peers.
+
+Hazlo en este orden:
+
+1. `sudo systemctl stop wg-quick@wg0`
+2. Guarda los cambios en la pantalla **Server**.
+3. `sudo systemctl start wg-quick@wg0`
+
+No uses `restart` despues de guardar: ejecutaria el `PostDown` nuevo contra las
+reglas viejas, fallaria y dejaria reglas de `iptables` huerfanas.
+
+### Conectar un peer
+
+La configuración de cada peer lleva `DNS =`, asi que un cliente Linux necesita
+`resolvconf` (lo trae el paquete `openresolv` o `systemd-resolved`).
 
 ## Desarrollo
 

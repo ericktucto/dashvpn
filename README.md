@@ -38,7 +38,9 @@ servidor y levantar la interfaz.
 ## Actualizar una instalación existente
 
 Las aplicaciones se movieron de carpeta. En una instalación anterior, desde la
-raíz del repositorio y despues de `git pull`:
+raíz del repositorio y despues de `git pull`.
+
+**El backend queda caido desde el `git pull` hasta que termines todos los pasos.**
 
 1. Comprueba que tienes PHP 8.4 (8.4.3 o posterior).
 2. Mueve los archivos del backend, que no estan en git. Hazlo antes de cualquier
@@ -49,13 +51,17 @@ otra cosa: en la raíz ya no estan ignorados.
     ```
 
 3. Instala las dependencias en `backend/` y en `sharedlinks/` con
-`composer install --no-dev --optimize-autoloader`. La carpeta `vendor/` de la
-raíz ya no se usa y puedes borrarla.
+`composer install --no-dev --optimize-autoloader`. En la raíz quedan restos de
+antes que ya no se usan y puedes borrar: `vendor/`, `composer.lock` y
+`clockwork/`.
 4. En `backend/config.yml`:
     - `private_key`: nueva ruta, `.../backend/private.pem`.
     - `databases.sqlite.path`: `./app.db` (antes `../app.db`).
     - `cors.origins`: ahora si se aplica (antes se admitia cualquier origen).
-    Debe ser `['*']` o los origenes exactos del panel.
+    Debe ser `['*']` o los origenes exactos del panel. Un valor mal escrito (con
+    `/` final, sin `http://`, sin ser una lista, con la lista vacia, o `['*']`
+    con `credentials: true`) hace que **todas** las rutas del backend respondan
+    500; la causa sale en `/var/log/nginx/error.log`.
     - `jwt.key`: al menos 32 caracteres.
     - `data.script` y `env: production`, como explica el
     [README del backend](backend/README.md#4-configuración).
