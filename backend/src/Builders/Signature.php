@@ -8,6 +8,7 @@ use Psr\Container\ContainerInterface;
 final class Signature
 {
     protected string $privateKey;
+    protected string $app;
 
     public function __construct(
         protected ContainerInterface $container,
@@ -19,24 +20,27 @@ final class Signature
         }
 
         $this->privateKey = $content;
+        // El nombre con el que esta dada de alta en sharedlinks.
+        $this->app = (string) ($this->container->get('config')->get('shared_app') ?: 'dashvpn');
     }
 
     /**
-     * @param mixed[] $data
+     * Cabeceras que identifican la petición ante sharedlinks. La firma cubre la
+     * fecha y el cuerpo, asi que hay que enviar exactamente ese mismo texto.
+     *
+     * @return array<string, string>
      */
-    public function signature(array $data): string
+    public function headers(string $body): array
     {
-        $stringData = json_encode($data);
-        if ($stringData === false) {
-            throw new Exception('Invalid data');
+        $timestamp = (string) time();
+        if (!openssl_sign($timestamp . "\n" . $body, $signature, $this->privateKey, OPENSSL_ALGO_SHA256)) {
+            throw new Exception('Invalid private key');
         }
-        openssl_sign(
-            $stringData,
-            $signature,
-            $this->privateKey,
-            OPENSSL_ALGO_SHA256
-        );
 
-        return base64_encode($signature);
+        return [
+            'X-App' => $this->app,
+            'X-Timestamp' => $timestamp,
+            'X-Signature' => base64_encode($signature),
+        ];
     }
 }

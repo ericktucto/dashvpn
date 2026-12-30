@@ -7,6 +7,7 @@ databases:
     driver: sqlite
     path: ./app.db
 shared_api: http://localhost:8383
+shared_app: dashvpn
 private_key: /home/ubuntu/dashvpn/private.pem
 cors:
   origins: ['*']

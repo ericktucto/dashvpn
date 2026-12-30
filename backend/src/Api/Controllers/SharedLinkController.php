@@ -10,6 +10,7 @@ use Psr\Http\Message\ResponseInterface;
 use Touch\Http\Request;
 use Touch\Http\Response;
 use GuzzleHttp\Client;
+use GuzzleHttp\Exception\GuzzleException;
 
 
 final class SharedLinkController
@@ -65,36 +66,54 @@ final class SharedLinkController
 
         $builder = new PeerConfig($server, $target);
 
+        // sharedlinks acepta hasta 100 letras en el nombre del archivo.
+        $body = json_encode([
+            'name' => substr($slug, 0, 95) . '.conf',
+            'contents' => join("", $builder->generate()),
+            'qr' => true,
+        ], JSON_THROW_ON_ERROR);
+
         $client = new Client();
 
-        $data = [
-            'slug' => $slug,
-            'contents' => join("", $builder->generate()),
-        ];
-
-        $headers = [
-            'Content-Type' => 'application/json',
-            'X-Signature' => $this->signature->signature($data),
-        ];
-
-        $response = $client->request('POST', "{$this->shared_api}/api/peer/link", [
-            'headers' => $headers,
-            'json' => $data,
-        ]);
+        try {
+            $response = $client->request('POST', "{$this->shared_api}/api/links", [
+                'headers' => ['Content-Type' => 'application/json'] + $this->signature->headers($body),
+                // El texto firmado tal cual: con `json` se volveria a generar.
+                'body' => $body,
+                'timeout' => 10,
+                'allow_redirects' => false,
+            ]);
+        } catch (GuzzleException $e) {
+            return $this->sharedError($e->getMessage());
+        }
 
         $data = json_decode($response->getBody()->getContents(), true);
+        $link = is_array($data) ? ($data['data'] ?? null) : null;
 
-        if (!is_array($data)) {
-            return Response::json([
-                'message' => 'Error creating link',
-            ], 500);
+        if (
+            $response->getStatusCode() !== 201
+            || !is_array($link)
+            || !is_string($link['slug'] ?? null)
+            || preg_match('/^[0-9a-f]{32}\z/', $link['slug']) !== 1
+            || !is_string($link['otp'] ?? null)
+        ) {
+            return $this->sharedError("unexpected response with status {$response->getStatusCode()}");
         }
 
         return Response::json([
             "data" => [
-                "url" => "{$this->shared_api}/{$slug}",
-                "otp" => $data['data']['otp'],
+                "url" => "{$this->shared_api}/{$link['slug']}",
+                "otp" => $link['otp'],
             ],
         ]);
+    }
+
+    private function sharedError(string $cause): ResponseInterface
+    {
+        error_log("sharedlinks: {$cause}");
+
+        return Response::json([
+            'message' => 'No se pudo crear el link. Revisa que sharedlinks este funcionando.',
+        ], 502);
     }
 }
