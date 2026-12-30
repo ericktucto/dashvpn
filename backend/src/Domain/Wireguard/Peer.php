@@ -13,7 +13,7 @@ final class Peer implements KeyAwareInterface, VPNAddressInterface
         protected string $name,
         protected string $address,
         /** @var list<string> */
-        protected array $allowedIps = [],
+        protected array $allowedIps,
         protected string $publicKey,
         protected string $privateKey,
         protected string $preSharedKey = '',

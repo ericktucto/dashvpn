@@ -9,14 +9,23 @@ use App\Api\SystemController;
 use App\Api\WireguardRoutes;
 use Touch\Application;
 use Touch\Core\Kernel;
+use Touch\Http\CorsMiddleware;
 use Touch\Http\Response;
-use Tuupola\Middleware\CorsMiddleware;
+use Touch\Plugin\Eloquent\EloquentProvider;
 
-$app = Application::create(new Kernel());
+$kernel = new Kernel(dirname(__DIR__));
+$kernel->addProvider(new EloquentProvider());
+$app = Application::create($kernel);
 
-$app->route()->middleware(
+$cors = $app->getContainer()->get('config')->get('cors');
+$app->route()->wrap(
     new CorsMiddleware(
-        $app->getContainer()->get('config')->get('cors'),
+        origins: $cors['origins'] ?? ['*'],
+        methods: $cors['methods'] ?? ['*'],
+        headers: $cors['headers.allow'] ?? ['*'],
+        exposedHeaders: $cors['headers.expose'] ?? [],
+        credentials: $cors['credentials'] ?? false,
+        maxAge: ($cors['cache'] ?? 0) ?: null,
     )
 );
 

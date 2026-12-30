@@ -5,7 +5,7 @@ databases:
   default: sqlite
   sqlite:
     driver: sqlite
-    path: ../app.db
+    path: ./app.db
 shared_api: http://localhost:8383
 private_key: /home/ubuntu/dashvpn/private.pem
 cors:

@@ -15,6 +15,7 @@ use Psr\Container\ContainerInterface;
 final class ServerWGManage implements ServerManageInterface
 {
     protected string $prefix;
+    protected string $script;
 
     public function __construct(
         protected ContainerInterface $container,

@@ -5,6 +5,7 @@ namespace App\Tests\Unit;
 use App\Domain\Wireguard\Server;
 use App\Services\WireguardService;
 use App\Services\WireguardWrapper;
+use Illuminate\Database\ConnectionResolverInterface;
 use PHPUnit\Framework\TestCase;
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 
@@ -28,6 +29,7 @@ class WireguardServiceTest extends TestCase
 
         $service = new WireguardService(
             $mock,
+            $this->createStub(ConnectionResolverInterface::class),
         );
 
         $server = $service->server();

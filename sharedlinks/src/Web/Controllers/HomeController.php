@@ -7,8 +7,8 @@ use Carbon\Carbon;
 use GuzzleHttp\Psr7\Response;
 use Illuminate\Database\ConnectionResolverInterface;
 use Psr\Http\Message\ResponseInterface;
-use Touch\Http\EngineTemplate;
 use Touch\Http\Request;
+use Touch\Plugin\Twig\EngineTemplate;
 
 final class HomeController
 {

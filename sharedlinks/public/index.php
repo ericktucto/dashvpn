@@ -7,8 +7,13 @@ use App\Api\Middlewares\PrivateMiddleware;
 use App\Web\Controllers\HomeController;
 use Touch\Application;
 use Touch\Core\Kernel;
+use Touch\Plugin\Eloquent\EloquentProvider;
+use Touch\Plugin\Twig\TwigProvider;
 
-$app = Application::create(new Kernel());
+$kernel = new Kernel(dirname(__DIR__));
+$kernel->addProvider(new EloquentProvider());
+$kernel->addProvider(new TwigProvider());
+$app = Application::create($kernel);
 
 $app->route()->get("/{slug}", [HomeController::class, 'index']);
 $app->route()->post("/{slug}", [HomeController::class, 'peer']);
