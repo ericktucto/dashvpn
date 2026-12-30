@@ -12,6 +12,9 @@ use Touch\Plugin\Twig\EngineTemplate;
 
 final class HomeController
 {
+    // Con más texto el QR no se lee bien a 300 px.
+    private const int MAX_QR_BYTES = 1000;
+
     /**
      * @psalm-suppress PossiblyUnusedMethod
      */
@@ -30,13 +33,7 @@ final class HomeController
         Request $_request,
         array $args
     ): ResponseInterface {
-        $sharedLink = SharedLink::query()
-            ->where([
-                'slug' => $args['slug'],
-            ])
-            ->where('exp', '>', Carbon::now()->format('Y-m-d H:i:s'))
-            ->first();
-        return $sharedLink === null
+        return $this->findLink($args['slug']) === null
             ? $this->twig->render('expirated')
             : $this->twig->render('index');
     }
@@ -49,7 +46,11 @@ final class HomeController
         Request $request,
         array $args,
     ): ResponseInterface {
-        /** @var array{otp: string} $json */
+        $sharedLink = $this->findLink($args['slug']);
+        if ($sharedLink === null) {
+            return $this->twig->render('expirated');
+        }
+
         $body = [];
         parse_str($request->getBody()->getContents(), $body);
 
@@ -58,18 +59,26 @@ final class HomeController
                 'error' => 'Debes enviar un código',
             ])->withStatus(422);
         }
-        $sharedLink = SharedLink::query()
-            ->where([
-                'slug' => $args['slug'],
-                'otp' => $body['otp'],
-            ])
+        if (!is_string($body['otp']) || !hash_equals($sharedLink->otp, $body['otp'])) {
+            return $this->twig->render('index', [
+                'error' => 'Código inválido',
+            ])->withStatus(422);
+        }
+
+        // Solo lo que la pagina muestra: el código no llega a la plantilla.
+        return $this->twig->render('sharedlink', [
+            'name' => $sharedLink->name,
+            'contents' => $sharedLink->contents,
+            'qr' => $sharedLink->qr && strlen($sharedLink->contents) <= self::MAX_QR_BYTES,
+        ]);
+    }
+
+    private function findLink(string $slug): ?SharedLink
+    {
+        /** @var SharedLink|null */
+        return SharedLink::query()
+            ->where('slug', $slug)
             ->where('exp', '>', Carbon::now()->format('Y-m-d H:i:s'))
             ->first();
-        return $sharedLink === null
-            ? $this->twig->render('index', [
-                    "error" => "Código inválido",
-                ])->withStatus(422)
-            : $this->twig->render('sharedlink', compact('sharedLink'));
-
     }
 }

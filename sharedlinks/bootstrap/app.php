@@ -2,8 +2,8 @@
 
 require_once dirname(__DIR__) . '/vendor/autoload.php';
 
-use App\Api\Controllers\PeerController;
-use App\Api\Middlewares\PrivateMiddleware;
+use App\Api\Controllers\LinkController;
+use App\Api\Middlewares\SignatureMiddleware;
 use App\Web\Controllers\HomeController;
 use Psr\Http\Message\ServerRequestInterface;
 use Symfony\Component\Cache\Adapter\ArrayAdapter;
@@ -44,7 +44,7 @@ $app->route()
     ));
 
 $app->route()
-    ->post("/api/peer/link", [PeerController::class, 'link'])
-    ->middleware(new PrivateMiddleware($app->getContainer()));
+    ->post("/api/links", [LinkController::class, 'store'])
+    ->middleware(new SignatureMiddleware($app->getContainer()));
 
 return $app;

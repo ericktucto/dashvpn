@@ -6,4 +6,6 @@ databases:
   sqlite:
     driver: sqlite
     path: ':memory:'
-key_public: ${TEST_KEY_PUBLIC}
+apps:
+  dashvpn: ${TEST_KEY_DASHVPN}
+  prueba: ${TEST_KEY_PRUEBA}

@@ -8,6 +8,10 @@ body {
     padding: 0;
 }
 
+.filename {
+    max-width: 90vw;
+    overflow-wrap: anywhere;
+}
 .hidden {
     display: none !important;
 }

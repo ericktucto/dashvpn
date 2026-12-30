@@ -7,12 +7,13 @@ createApp({
             const fileURL = URL.createObjectURL(file)
             const a = document.createElement("a")
             a.href = fileURL
-            a.download = `${window.sharedlink.slug}.conf`
+            a.download = window.sharedlink.name
             a.click()
         },
     },
     mounted() {
         document.getElementById('formotp').classList.remove('hidden')
+        if (!window.sharedlink.qr) return
         new QRious({
             element: document.getElementById('qrcode'),
             value: window.sharedlink.contents,

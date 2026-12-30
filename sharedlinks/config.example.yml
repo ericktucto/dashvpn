@@ -11,4 +11,7 @@ cors:
   headers.expose: []
   credentials: false
   cache: 0
-key_public: /home/erick/proyectos/dashvpn/sharedlinks/public.pem
+# Aplicaciones que pueden crear links, con la ruta de su llave publica. Las rutas
+# relativas parten de la carpeta de este archivo.
+apps:
+  dashvpn: ./keys/dashvpn.pem
