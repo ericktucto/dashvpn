@@ -108,3 +108,53 @@ sudo nginx -t && sudo systemctl reload nginx
 Por el link viaja la clave privada del peer: en internet usa HTTPS.
 
 La url de este sitio es la que debes poner en `shared_api` del backend.
+
+## Limite de intentos
+
+Para que nadie adivine el código, los envíos del formulario estan limitados:
+
+- Por IP: 10 intentos. Se recupera uno cada 90 segundos.
+- Por link, sumando todas las IP: 30 intentos. Se recupera uno cada 30 segundos.
+
+Al agotarlos la respuesta es un `429` con la pagina «Demasiados intentos», tambien
+si el código es el correcto. Hay que esperar y volver a intentarlo. Abrir el link
+no gasta intentos, y la API (`/api/peer/link`) no tiene limite. Los envíos que
+llegan a la vez pueden pasar el máximo por algunos intentos.
+
+Los contadores se guardan en `var/rate-limit`. La carpeta la crea `www-data`:
+bastan los permisos del paso 5. Puedes borrarla para reiniciar los contadores:
+
+```bash
+sudo rm -rf var/rate-limit
+```
+
+### Si hay un proxy delante
+
+Con un proxy delante (Cloudflare, otro nginx...) **tienes que configurar**
+`trusted_proxies` en `config.yml`. Si no, todas las visitas parecen venir de la
+misma IP y comparten los 10 intentos. Pon la IP o el rango del proxy:
+
+```yml
+trusted_proxies: 127.0.0.1 # nginx en la misma maquina
+# trusted_proxies: [10.0.0.0/8] # una red privada
+```
+
+El proxy tiene que escribir las cabeceras `X-Forwarded-*`, no reenviar las del
+visitante. En nginx:
+
+```nginx
+proxy_set_header Host $host;
+proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+proxy_set_header X-Forwarded-Proto $scheme;
+proxy_set_header X-Forwarded-Host $host;
+proxy_set_header X-Forwarded-Port $server_port;
+```
+
+## Actualizar
+
+Desde `sharedlinks/`:
+
+```bash
+git pull
+composer install --no-dev --optimize-autoloader
+```
