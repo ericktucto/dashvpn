@@ -1,0 +1,8 @@
+/vendor/
+/clockwork/
+/config.yml
+/app.db
+/.phpunit.cache/
+/wireguard/
+/private.pem
+/public.pem

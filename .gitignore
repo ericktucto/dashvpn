@@ -452,11 +452,6 @@ gradle-app.setting
 
 ##### Composer
 composer.phar
-/vendor/
-
-# Commit your application's lock file https://getcomposer.org/doc/01-basic-usage.md#commit-your-composer-lock-file-to-version-control
-# You may choose to ignore a library lock file http://getcomposer.org/doc/02-libraries.md#lock-file
-composer.lock
 
 ##### PHP CodeSniffer
 # gitignore for the PHP Codesniffer framework
@@ -474,10 +469,3 @@ composer.lock
 *.css.map
 *.sass.map
 *.scss.map
-/clockwork/
-/config.yml
-/app.db
-/.phpunit.cache/
-/wireguard/
-/private.pem
-/public.pem
