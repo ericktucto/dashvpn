@@ -478,3 +478,4 @@ composer.phar
 /wireguard/
 /public.pem
 /private.pem
+/var/

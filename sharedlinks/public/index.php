@@ -5,8 +5,12 @@ require __DIR__ . '/../vendor/autoload.php';
 use App\Api\Controllers\PeerController;
 use App\Api\Middlewares\PrivateMiddleware;
 use App\Web\Controllers\HomeController;
+use Psr\Http\Message\ServerRequestInterface;
+use Symfony\Component\Cache\Adapter\FilesystemAdapter;
 use Touch\Application;
 use Touch\Core\Kernel;
+use Touch\Http\CacheRateLimitStorage;
+use Touch\Http\RateLimit;
 use Touch\Plugin\Eloquent\EloquentProvider;
 use Touch\Plugin\Twig\TwigProvider;
 
@@ -16,7 +20,22 @@ $kernel->addProvider(new TwigProvider());
 $app = Application::create($kernel);
 
 $app->route()->get("/{slug}", [HomeController::class, 'index']);
-$app->route()->post("/{slug}", [HomeController::class, 'peer']);
+
+// Limita los intentos del codigo de 6 digitos durante los 15 minutos que dura un link.
+// El limite por IP va primero, para que una sola IP no agote el limite del link.
+$storage = new CacheRateLimitStorage(
+    new FilesystemAdapter('rate', directory: dirname(__DIR__) . '/var/rate-limit')
+);
+$app->route()
+    ->post("/{slug}", [HomeController::class, 'peer'])
+    ->middleware(new RateLimit($storage, 'otp-ip', max: 10, perSeconds: 900))
+    ->middleware(new RateLimit(
+        $storage,
+        'otp-link',
+        max: 30,
+        perSeconds: 900,
+        by: fn(ServerRequestInterface $request): string => $request->getUri()->getPath(),
+    ));
 
 $app->route()
     ->post("/api/peer/link", [PeerController::class, 'link'])
