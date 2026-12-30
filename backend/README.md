@@ -50,7 +50,8 @@ bash ../scripts/keygen.sh
 ```
 
 Genera `private.pem` y `public.pem`. La privada se queda aquí; la publica se
-copia en `sharedlinks/` (mira [su README](../sharedlinks/README.md)).
+copia en `sharedlinks/keys/dashvpn.pem` (mira
+[su README](../sharedlinks/README.md#3-llave-publica)).
 
 ### 4. Configuración
 
@@ -70,6 +71,10 @@ WireGuard**. Ademas, con `local` los errores muestran detalles internos.
 - `shared_api`: url del web publico (`sharedlinks`), sin `/` final, por ejemplo
 `http://vpn.ejemplo.com:8383`. El backend le hace peticiones para crear los
 links, y es la misma url que recibe quien abre el link.
+
+- `shared_app`: nombre con el que este backend esta dado de alta en `apps` del
+`config.yml` de `sharedlinks`. Si falta, `dashvpn`. La publica del paso 3 es la
+que va en esa entrada.
 
 - `private_key`: la llave privada del paso 3, con la ruta completa
 (`/var/www/dashvpn/backend/private.pem`).

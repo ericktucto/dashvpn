@@ -9,7 +9,7 @@ Tres aplicaciones, cada una en su carpeta y con su propio README:
 | Carpeta | Aplicación | Tecnologia | Guia |
 | --- | --- | --- | --- |
 | `backend/` | API que gestiona WireGuard | PHP (Touch Framework) + sqlite3 | [backend/README.md](backend/README.md) |
-| `sharedlinks/` | Web publico para compartir peers | PHP (Touch Framework) + sqlite3 | [sharedlinks/README.md](sharedlinks/README.md) |
+| `sharedlinks/` | Web publico para entregar peers y otros archivos con un código | PHP (Touch Framework) + sqlite3 | [sharedlinks/README.md](sharedlinks/README.md) |
 | `frontend/` | Panel | Vue 3 + Tailwind CSS + shadcn-vue + Pinia | [frontend/README.md](frontend/README.md) |
 
 Ademas, en `scripts/` estan `keygen.sh` (llaves publica y privada) y
@@ -17,7 +17,9 @@ Ademas, en `scripts/` estan `keygen.sh` (llaves publica y privada) y
 
 El panel y el backend no deben exponerse a internet: accede de forma privada (por
 ejemplo mediante un tunel ssh). El web publico si debe estar expuesto, porque
-sirve para compartir los peers mediante links y un código de 6 dígitos.
+sirve para compartir los peers mediante links y un código de 6 dígitos. No es solo
+para DashVPN: cualquier aplicación que des de alta puede subir un archivo de texto
+y recibir su link y su código.
 
 ## TODOS
 
