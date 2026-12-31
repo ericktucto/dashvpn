@@ -76,6 +76,14 @@ function status(mixed $slug, string $app = 'dashvpn'): TestResponse
     return upload($body, signedHeaders($body, $app), '/api/links/status');
 }
 
+// Anula un link, como lo hace una aplicación.
+function revoke(mixed $slug, string $app = 'dashvpn', array $data = ['revoke' => true]): TestResponse
+{
+    $body = json_encode(['slug' => $slug] + $data);
+
+    return upload($body, signedHeaders($body, $app), '/api/links/revoke');
+}
+
 // Crea un link como lo hace una aplicación: firma los datos y los envía.
 function share(array $data = [], string $app = 'dashvpn'): TestResponse
 {

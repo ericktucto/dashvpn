@@ -184,7 +184,8 @@ apps:
 ### Dar de baja
 
 Borra su linea de `apps` y su llave de `keys/`. Desde ese momento recibe un
-`401`. Los links que ya habia creado siguen valiendo hasta que venzan.
+`401`. Los links que ya habia creado siguen valiendo hasta que venzan: si no
+quieres esperar, [anulalos](#anular-un-link) antes.
 
 ## API
 
@@ -294,6 +295,26 @@ Se puede preguntar hasta un día despues de que venza. Pasado ese tiempo respond
 `404`, igual que con un link que no existe o que es de otra aplicación. Los demás
 errores son los de la tabla de arriba.
 
+### Anular un link
+
+```
+POST /api/links/revoke
+```
+
+Hace que el link venza en ese momento y borra su contenido. Quien lo abra despues
+ve «Expirado». Solo puede hacerlo la aplicación que lo creó, y se firma igual que
+las demás peticiones. El cuerpo lleva el `slug` y `"revoke": true`:
+
+```json
+{"slug":"9f1c2b7a4d8e4f0a8b3c6d5e2f1a0b9c","revoke":true}
+```
+
+Responde como al [preguntar si se abrió](#saber-si-un-link-se-abrió). Mira
+`opened_at`: si no es `null`, alguien vio el contenido antes de que lo anularas, y
+anular el link no lo cambia. Si era la configuración de un peer, borra el peer.
+
+Anularlo otra vez, o cuando ya venció, no cambia nada.
+
 ### Hora de los servidores
 
 La hora de este servidor y la de cada aplicación tienen que estar sincronizadas:
@@ -332,7 +353,8 @@ recupera uno cada 9 segundos. Como un link dura 15 minutos, una aplicación tien
 como mucho unos 200 vivos. Cuentan todas las peticiones bien firmadas, tambien
 las que responden `400` o `422`; las que no pasan la firma no gastan nada.
 Preguntar si un link se abrió tiene un tope aparte: 300 preguntas seguidas, y se
-recupera una cada 3 segundos.
+recupera una cada 3 segundos. Anular links tambien: 100 seguidos, y se recupera
+uno cada 9 segundos.
 
 Los contadores se guardan en `var/rate-limit`, y los caducados se borran solos,
 como mucho cada 15 minutos. La carpeta la crea `dashvpn-links`: bastan los

@@ -56,19 +56,32 @@ final class SharedLink extends Model
     }
 
     /**
-     * Anota la primera vez que se abre. Si es de un solo uso borra además sus
-     * datos de la base, y devuelve false si otra petición lo abrió antes: la
-     * condición y el cambio van en la misma consulta, así solo gana una.
+     * Anota la primera vez que se abre y, si es de un solo uso, borra sus datos de
+     * la base. Devuelve false si ya no se puede abrir, porque otra petición lo usó
+     * o lo anuló después de leerlo: la condición y el cambio van en la misma
+     * consulta, así solo gana una.
      */
     public function markOpened(): bool
     {
-        $changes = ['opened_at' => Carbon::now()->format('Y-m-d H:i:s')];
-        $isFirst = self::query()
-            ->where('slug', $this->slug)
-            ->whereNull('opened_at')
-            ->update($this->once ? $changes + self::WIPED : $changes) === 1;
+        $changes = ['opened_at' => ($this->opened_at ?? Carbon::now())->format('Y-m-d H:i:s')];
 
-        return $isFirst || !$this->once;
+        return self::query()
+            ->where('slug', $this->slug)
+            ->where('contents', '<>', '')
+            ->update($this->once ? $changes + self::WIPED : $changes) === 1;
+    }
+
+    /**
+     * Hace que el link venza ahora y borra sus datos. Si ya había vencido no cambia nada.
+     */
+    public function revoke(): void
+    {
+        $now = Carbon::now()->format('Y-m-d H:i:s');
+
+        self::query()
+            ->where('slug', $this->slug)
+            ->where('exp', '>', $now)
+            ->update(['exp' => $now] + self::WIPED);
+        $this->refresh();
     }
 }
-

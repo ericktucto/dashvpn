@@ -100,6 +100,42 @@ final class LinkController
     public function status(
         Request $request
     ): ResponseInterface {
+        $sharedLink = $this->findOwn($request);
+
+        return $sharedLink === null ? $this->notFound() : $this->show($sharedLink);
+    }
+
+    /**
+     * Anula un link de la aplicación. Como la firma no cubre la ruta, `revoke` evita
+     * que se pueda anular con el cuerpo firmado para preguntar si se abrió.
+     *
+     * @psalm-suppress PossiblyUnusedMethod
+     */
+    public function revoke(
+        Request $request
+    ): ResponseInterface {
+        $request->validate([
+            'revoke' => [
+                'required',
+                [
+                    fn(string $_field, mixed $value): bool => $value === true,
+                    'must be true',
+                ],
+            ],
+        ]);
+
+        $sharedLink = $this->findOwn($request);
+        if ($sharedLink === null) {
+            return $this->notFound();
+        }
+        $sharedLink->revoke();
+
+        return $this->show($sharedLink);
+    }
+
+    // El link del `slug` que llega en el cuerpo, solo si es de la aplicación que firma.
+    private function findOwn(Request $request): ?SharedLink
+    {
         $data = $request->validate([
             'slug' => [
                 'required',
@@ -112,16 +148,20 @@ final class LinkController
 
         SharedLink::cleanExpired();
 
-        $sharedLink = SharedLink::query()
+        return SharedLink::query()
             ->where('slug', (string) $data['slug'])
             ->where('app', (string) $request->getAttribute('app'))
             ->first();
+    }
 
-        // Un link de otra aplicación responde igual que uno que no existe.
-        if ($sharedLink === null) {
-            return Response::json(['message' => 'Not Found'], 404);
-        }
+    // Un link de otra aplicación responde igual que uno que no existe.
+    private function notFound(): ResponseInterface
+    {
+        return Response::json(['message' => 'Not Found'], 404);
+    }
 
+    private function show(SharedLink $sharedLink): ResponseInterface
+    {
         return Response::json([
             'data' => [
                 'slug' => $sharedLink->slug,

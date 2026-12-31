@@ -76,4 +76,16 @@ $app->route()
         by: fn(ServerRequestInterface $request): string => (string) $request->getAttribute('app'),
     ));
 
+// Tambien aparte: preguntar mucho no debe impedir anular un link.
+$app->route()
+    ->post("/api/links/revoke", [LinkController::class, 'revoke'])
+    ->middleware(new SignatureMiddleware($app->getContainer()))
+    ->middleware(new RateLimit(
+        $storage,
+        'api-revoke',
+        max: 100,
+        perSeconds: 900,
+        by: fn(ServerRequestInterface $request): string => (string) $request->getAttribute('app'),
+    ));
+
 return $app;

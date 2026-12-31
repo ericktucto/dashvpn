@@ -69,7 +69,8 @@ final class HomeController
         }
 
         if (!$sharedLink->markOpened()) {
-            return $this->closed($sharedLink);
+            // Cambió despues de leerlo: se lee otra vez para saber si se usó o se anuló.
+            return $this->closed($this->findLink($args['slug']));
         }
 
         // Solo lo que la pagina muestra: el código no llega a la plantilla.
