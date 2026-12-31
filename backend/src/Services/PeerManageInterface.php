@@ -14,14 +14,17 @@ interface PeerManageInterface
      *  publicKey: string,
      *  privateKey: string,
      *  presharedKey: string
-     * }|false
+     * }
      */
-    public function generateKeysPeers(string $target): array|false;
+    public function generateKeysPeers(): array;
 
     /**
      * @return list<Peer>
      */
     public function getPeers(): array;
 
-    public function setPeerFile(Peer $peer, Server $server): void;
+    /**
+     * @param array<string, string> $staged provisional => definitivo
+     */
+    public function stagePeerFiles(Peer $peer, Server $server, array &$staged): void;
 }

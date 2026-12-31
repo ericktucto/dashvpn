@@ -23,7 +23,10 @@ interface ServerManageInterface
 
 
     /**
+     * Aplica la configuración. Si falla, lo anterior sigue como estaba.
+     *
      * @param \App\Domain\Wireguard\Peer[] $peers
+     * @throws \App\Domain\Wireguard\WireguardException
      */
     public function reloadFileConfig(Server $server, array $peers): void;
 
@@ -32,16 +35,18 @@ interface ServerManageInterface
      *  publicKey: string,
      *  privateKey: string,
      *  presharedKey: string
-     * }|false
+     * }
+     * @throws \App\Domain\Wireguard\WireguardException
      */
-    public function generateKeys(): array|false;
+    public function generateKeys(): array;
 
     /**
      * @return array{
      *  publicKey: string,
      *  privateKey: string,
      *  presharedKey: string
-     * }|false
+     * }
+     * @throws \App\Domain\Wireguard\WireguardException si falta alguna
      */
-    public function getServerKeys(): array|false;
+    public function getServerKeys(): array;
 }

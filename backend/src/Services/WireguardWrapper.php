@@ -50,9 +50,6 @@ class WireguardWrapper implements PeerManageInterface
             return null;
         }
         $keys = $this->manager->getServerKeys();
-        if ($keys === false) {
-            throw new Exception('No keys');
-        }
         $server = new Server(
             $server->address,
             $server->ip,
@@ -144,12 +141,6 @@ class WireguardWrapper implements PeerManageInterface
                 );
             }
 
-            if ($target->getSlug() !== $newSlug) {
-                file_put_contents("{$this->prefix}/peers/{$newSlug}.pub", $target->getPublicKey());
-                file_put_contents("{$this->prefix}/peers/{$newSlug}.key", $target->getPrivateKey());
-                $this->removeFileOfPeer($target);
-            }
-
             $peer = new Peer(
                 $name,
                 $address->getValue(),
@@ -159,10 +150,12 @@ class WireguardWrapper implements PeerManageInterface
                 $target->getPresharedKey(),
             );
 
-            $this->setPeerFile($peer, $server);
-
             $peers[$currentKey] = $peer;
-            $this->manager->reloadFileConfig($server, $peers);
+            $this->apply($server, array_values($peers), [$peer]);
+
+            if ($target->getSlug() !== $newSlug) {
+                $this->removeFileOfPeer($target);
+            }
 
             return $peer;
         });
@@ -174,18 +167,20 @@ class WireguardWrapper implements PeerManageInterface
             $server = $this->requireServer();
 
             $target = null;
+            $others = [];
             foreach ($this->getPeers() as $peer) {
                 if ($peer->getSlug() === $slug) {
                     $target = $peer;
-                    break;
+                } else {
+                    $others[] = $peer;
                 }
             }
             if (!$target) {
                 return;
             }
-            $this->removeFileOfPeer($target);
 
-            $this->manager->reloadFileConfig($server, $this->getPeers());
+            $this->manager->reloadFileConfig($server, $others);
+            $this->removeFileOfPeer($target);
         });
     }
 
@@ -204,10 +199,7 @@ class WireguardWrapper implements PeerManageInterface
             $this->checkName($name, $peers);
             $address = $this->freeAddress($server, $peers);
 
-            $keys = $this->generateKeysPeers(Str::slug($name));
-            if ($keys === false) {
-                throw new WireguardException('No se pudieron generar las llaves del peer');
-            }
+            $keys = $this->generateKeysPeers();
 
             $peer = new Peer(
                 $name,
@@ -218,8 +210,7 @@ class WireguardWrapper implements PeerManageInterface
                 $keys['presharedKey'],
             );
 
-            $this->setPeerFile($peer, $server);
-            $this->manager->reloadFileConfig($server, $this->getPeers());
+            $this->apply($server, [...$peers, $peer], [$peer]);
 
             return $peer;
         });
@@ -228,6 +219,37 @@ class WireguardWrapper implements PeerManageInterface
     public function nextAllowAddress(): Ip
     {
         return new Ip($this->freeAddress($this->requireServer(), $this->getPeers()));
+    }
+
+    /**
+     * Primero WireGuard y despues los archivos: si no acepta el cambio, los de
+     * los peers siguen como estaban.
+     *
+     * @param list<Peer> $peers los que quedan en `wg0.conf`
+     * @param list<Peer> $changed los que hay que volver a escribir
+     */
+    protected function apply(Server $server, array $peers, array $changed): void
+    {
+        $staged = [];
+        try {
+            foreach ($changed as $peer) {
+                $this->stagePeerFiles($peer, $server, $staged);
+            }
+
+            $this->manager->reloadFileConfig($server, $peers);
+
+            foreach ($staged as $temporary => $path) {
+                if (!@rename($temporary, $path)) {
+                    throw new WireguardException("No se puede escribir {$path}");
+                }
+            }
+        } finally {
+            foreach (array_keys($staged) as $temporary) {
+                if (file_exists($temporary)) {
+                    @unlink($temporary);
+                }
+            }
+        }
     }
 
     protected function requireServer(): Server

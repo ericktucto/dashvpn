@@ -2,6 +2,8 @@
 
 namespace App;
 
+use App\Domain\Wireguard\WireguardException;
+
 final class Helper
 {
     public static function getProperty(string $line, string $property): ?string
@@ -15,10 +17,11 @@ final class Helper
         return null;
     }
 
-    public static function outputFirstLine(string $command): string|false
+    /** Escribe el archivo entero o lanza una excepción. */
+    public static function writeFile(string $path, #[\SensitiveParameter] string $content): void
     {
-        $output = [];
-        exec($command, $output);
-        return count($output) === 0 ? false : $output[0];
+        if (@file_put_contents($path, $content) !== strlen($content)) {
+            throw new WireguardException("No se puede escribir {$path}");
+        }
     }
 }

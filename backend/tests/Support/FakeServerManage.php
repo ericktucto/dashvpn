@@ -5,6 +5,7 @@ namespace App\Tests\Support;
 use App\Builders\ServerConfig;
 use App\Domain\Wireguard\Ip;
 use App\Domain\Wireguard\Server;
+use App\Domain\Wireguard\WireguardException;
 use App\Services\ServerManageInterface;
 use Override;
 
@@ -16,6 +17,8 @@ final class FakeServerManage implements ServerManageInterface
         'privateKey' => 'SERVERprivateSERVERprivateSERVERprivateSER0=',
         'presharedKey' => 'SERVERpresharedSERVERpresharedSERVERpresh0=',
     ];
+
+    public bool $failReload = false;
 
     /** La ultima configuración aplicada. */
     public string $applied = '';
@@ -47,13 +50,13 @@ final class FakeServerManage implements ServerManageInterface
     }
 
     #[Override]
-    public function generateKeys(): array|false
+    public function generateKeys(): array
     {
         return self::KEYS;
     }
 
     #[Override]
-    public function getServerKeys(): array|false
+    public function getServerKeys(): array
     {
         return self::KEYS;
     }
@@ -61,6 +64,9 @@ final class FakeServerManage implements ServerManageInterface
     #[Override]
     public function reloadFileConfig(Server $server, array $peers): void
     {
+        if ($this->failReload) {
+            throw new WireguardException('reload falla a proposito');
+        }
         $this->applied = implode('', (new ServerConfig($server, $peers))->generate());
     }
 }

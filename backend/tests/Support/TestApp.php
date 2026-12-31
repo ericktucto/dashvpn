@@ -6,11 +6,13 @@ use App\Api\WireguardRoutes;
 use App\Definitions\ServerDefinition;
 use App\Models\Server;
 use App\Services\ServerManageInterface;
+use App\Services\ServerWGManage;
 use DI\ContainerBuilder;
 use GuzzleHttp\Psr7\HttpFactory;
 use Illuminate\Database\Capsule\Manager;
 use Illuminate\Database\ConnectionResolverInterface;
 use League\Route\Router;
+use Psr\Container\ContainerInterface;
 use Touch\Http\Request;
 use Touch\Http\TouchStrategy;
 
@@ -21,14 +23,43 @@ final class TestApp
 {
     public readonly ConnectionResolverInterface $database;
 
+    /** La ruta de `wg-manager`, para probar `ServerWGManage`. */
+    public string $script = '';
+
     public function __construct(
         public readonly string $dataDir,
         string $databasePath,
-        public ServerManageInterface $manager,
+        public ?ServerManageInterface $manager = null,
     ) {
         $capsule = new Manager();
         $capsule->addConnection(['driver' => 'sqlite', 'database' => $databasePath]);
         $this->database = $capsule->getDatabaseManager();
+    }
+
+    /** Las definiciones de la aplicación, con esta carpeta y esta base de datos. */
+    public function container(): ContainerInterface
+    {
+        $config = new class (['data.config_dir' => $this->dataDir, 'data.script' => $this->script]) {
+            public function __construct(private readonly array $values)
+            {
+            }
+
+            public function get(string $key): mixed
+            {
+                return $this->values[$key] ?? null;
+            }
+        };
+        $builder = new ContainerBuilder();
+        $builder->addDefinitions([
+            'config' => $config,
+            ConnectionResolverInterface::class => $this->database,
+            ServerManageInterface::class => $this->manager ?? factory(
+                fn(ContainerInterface $container) => new ServerWGManage($container),
+            ),
+            Server::class => factory([ServerDefinition::class, 'create']),
+        ]);
+
+        return $builder->build();
     }
 
     /**
@@ -38,29 +69,8 @@ final class TestApp
      */
     public function request(string $method, string $path, ?array $body = null): array
     {
-        $config = new class ($this->dataDir) {
-            public function __construct(private readonly string $dataDir)
-            {
-            }
-
-            public function get(string $key): mixed
-            {
-                return match ($key) {
-                    'data.config_dir' => $this->dataDir,
-                    default => null,
-                };
-            }
-        };
-        $builder = new ContainerBuilder();
-        $builder->addDefinitions([
-            'config' => $config,
-            ConnectionResolverInterface::class => $this->database,
-            ServerManageInterface::class => $this->manager,
-            Server::class => factory([ServerDefinition::class, 'create']),
-        ]);
-
         $strategy = new TouchStrategy(new HttpFactory());
-        $strategy->setContainer($builder->build());
+        $strategy->setContainer($this->container());
         $router = new Router();
         $router->setStrategy($strategy);
         $router->group('/api/wireguard', new WireguardRoutes());

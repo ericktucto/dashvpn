@@ -15,9 +15,13 @@ trait HasPeerManage
 
     public function removeFileOfPeer(Peer $peer): void
     {
-        unlink("{$this->prefix}/peers/{$peer->getSlug()}.conf");
-        unlink("{$this->prefix}/peers/{$peer->getSlug()}.pub");
-        unlink("{$this->prefix}/peers/{$peer->getSlug()}.key");
+        // El `.conf` primero: es el que hace que el peer aparezca.
+        foreach (['conf', 'pub', 'key'] as $extension) {
+            $path = "{$this->prefix}/peers/{$peer->getSlug()}.{$extension}";
+            if (!@unlink($path) && file_exists($path)) {
+                throw new WireguardException("No se puede borrar {$path}");
+            }
+        }
     }
 
     /**
@@ -25,34 +29,37 @@ trait HasPeerManage
      *  publicKey: string,
      *  privateKey: string,
      *  presharedKey: string
-     * }|false
+     * }
      */
-    public function generateKeysPeers(string $target): array|false
+    public function generateKeysPeers(): array
     {
-        // public and private keys
-        $target = "{$this->prefix}/peers/{$target}";
-        Helper::outputFirstLine("wg genkey | tee {$target}.key | wg pubkey > {$target}.pub");
-
-        $pub = file_get_contents("{$target}.pub");
-        if ($pub === false) {
-            return false;
-        }
-
-        $key = file_get_contents("{$target}.key");
-        if ($key === false) {
-            return false;
-        }
-
-        $psk = file_get_contents("{$this->prefix}/wg0.psk");
-        if ($psk === false) {
-            return false;
-        }
+        $privateKey = $this->wg('genkey');
 
         return [
-            "publicKey" => $pub,
-            "privateKey" => $key,
-            "presharedKey" => $psk,
+            "publicKey" => $this->wg('pubkey', $privateKey),
+            "privateKey" => $privateKey,
+            "presharedKey" => $this->readFile("{$this->prefix}/wg0.psk"),
         ];
+    }
+
+    /** La entrada va por una tuberia: la llave privada no sale en la lista de procesos. */
+    private function wg(string $command, #[\SensitiveParameter] string $input = ''): string
+    {
+        $process = @proc_open(['wg', $command], [['pipe', 'r'], ['pipe', 'w']], $pipes);
+        if ($process === false) {
+            throw new WireguardException("No se puede ejecutar wg {$command}");
+        }
+        fwrite($pipes[0], $input);
+        fclose($pipes[0]);
+        $output = (string) stream_get_contents($pipes[1]);
+        fclose($pipes[1]);
+
+        $code = proc_close($process);
+        if ($code !== 0 || trim($output) === '') {
+            throw new WireguardException("wg {$command} terminó con código {$code}");
+        }
+
+        return $output;
     }
 
     /**
@@ -109,11 +116,25 @@ trait HasPeerManage
         return $content;
     }
 
-    public function setPeerFile(Peer $peer, Server $server): void
+    /**
+     * Escribe los archivos de un peer con nombres provisionales, que `getPeers` no
+     * ve, y los añade a `$staged` para ponerles el definitivo cuando toque.
+     *
+     * @param array<string, string> $staged provisional => definitivo
+     */
+    public function stagePeerFiles(Peer $peer, Server $server, array &$staged): void
     {
         $builder = new PeerConfig($server, $peer);
-        $lines = $builder->generate();
-        file_put_contents("{$this->prefix}/peers/{$peer->getSlug()}.conf", $lines);
+        $files = [
+            'pub' => "{$peer->getPublicKey()}\n",
+            'key' => "{$peer->getPrivateKey()}\n",
+            'conf' => join('', $builder->generate()),
+        ];
+        foreach ($files as $extension => $content) {
+            $temporary = "{$this->prefix}/peers/.tmp-" . bin2hex(random_bytes(8));
+            $staged[$temporary] = "{$this->prefix}/peers/{$peer->getSlug()}.{$extension}";
+            Helper::writeFile($temporary, $content);
+        }
     }
 
     protected function generatePeersDirectory(): void

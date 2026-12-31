@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Builders\ServerConfig;
 use App\Domain\Wireguard\Ip;
 use App\Domain\Wireguard\Server;
+use App\Domain\Wireguard\WireguardException;
 use App\Helper;
 use DI\Attribute\Inject;
 use Exception;
@@ -54,9 +55,6 @@ final class ServerLocalManage implements ServerManageInterface
         );
 
         $keys = $this->generateKeys();
-        if ($keys === false) {
-            throw new Exception('Cant generate keys');
-        }
 
         $server->setKeys(
             $keys['publicKey'],
@@ -70,60 +68,27 @@ final class ServerLocalManage implements ServerManageInterface
     }
 
     #[Override]
-    /**
-     * @return array{
-     *  publicKey: string,
-     *  privateKey: string,
-     *  presharedKey: string
-     * }|false
-     */
-    public function generateKeys(): array|false
+    public function generateKeys(): array
     {
-        Helper::outputFirstLine("openssl rand -base64 32 > {$this->prefix}/wg0.pub");
+        foreach (['pub', 'key', 'psk'] as $extension) {
+            $output = [];
+            exec("openssl rand -base64 32 > {$this->prefix}/wg0.{$extension}", $output, $code);
+            if ($code !== 0) {
+                throw new WireguardException("No se pudo generar {$this->prefix}/wg0.{$extension}");
+            }
+        }
 
-        Helper::outputFirstLine("openssl rand -base64 32 > {$this->prefix}/wg0.key");
-
-        Helper::outputFirstLine("openssl rand -base64 32 > {$this->prefix}/wg0.psk");
-
-        return [
-            "publicKey" => (string) file_get_contents("{$this->prefix}/wg0.pub"),
-            "privateKey" => (string) file_get_contents("{$this->prefix}/wg0.key"),
-            "presharedKey" => (string) file_get_contents("{$this->prefix}/wg0.psk"),
-        ];
+        return $this->getServerKeys();
     }
 
     #[Override]
-    /**
-     * @return array{
-     *  publicKey: string,
-     *  privateKey: string,
-     *  presharedKey: string
-     * }|false
-     */
-    public function getServerKeys(): array|false
+    public function getServerKeys(): array
     {
-        $keys = [
-            'publicKey' => '',
-            'privateKey' => '',
-            'presharedKey' => '',
+        return [
+            'publicKey' => $this->readKey('pub'),
+            'privateKey' => $this->readKey('key'),
+            'presharedKey' => $this->readKey('psk'),
         ];
-        $keys['publicKey'] = Helper::outputFirstLine("cat {$this->prefix}/wg0.pub");
-        if ($keys['publicKey'] === false) {
-            return false;
-        }
-
-        $keys['privateKey'] = Helper::outputFirstLine("cat {$this->prefix}/wg0.key");
-        if ($keys['privateKey'] === false) {
-            return false;
-        }
-
-        $psk = Helper::outputFirstLine("cat {$this->prefix}/wg0.psk");
-        if ($psk === false) {
-            return false;
-        }
-        $keys['presharedKey'] = $psk;
-
-        return $keys;
     }
 
     #[Override]
@@ -133,8 +98,17 @@ final class ServerLocalManage implements ServerManageInterface
     public function reloadFileConfig(Server $server, array $peers): void
     {
         $builder = new ServerConfig($server, $peers);
-        $lines = $builder->generate();
 
-        file_put_contents("{$this->prefix}/wg0.conf", $lines);
+        Helper::writeFile("{$this->prefix}/wg0.conf", join('', $builder->generate()));
+    }
+
+    private function readKey(string $extension): string
+    {
+        $key = trim((string) @file_get_contents("{$this->prefix}/wg0.{$extension}"));
+        if ($key === '') {
+            throw new WireguardException("No se puede leer {$this->prefix}/wg0.{$extension}");
+        }
+
+        return $key;
     }
 }
