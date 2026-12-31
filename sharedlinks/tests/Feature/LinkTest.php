@@ -1,9 +1,12 @@
 <?php
 
 use Carbon\Carbon;
+use Touch\Http\Request;
+use Touch\Testing\TestResponse;
 
 use function Touch\Testing\Pest\get;
 use function Touch\Testing\Pest\post;
+use function Touch\Testing\Pest\send;
 
 const HTML = ['Accept' => 'text/html'];
 
@@ -26,6 +29,12 @@ function openShared(array $data): string
 function wrongOtp(string $otp): string
 {
     return $otp === '000000' ? '111111' : '000000';
+}
+
+// Envía un código desde la IP indicada: con post() todas las peticiones salen de 127.0.0.1.
+function tryOtp(string $slug, string $otp, string $ip): TestResponse
+{
+    return send(new Request('POST', "/{$slug}", HTML, "otp={$otp}", serverParams: ['REMOTE_ADDR' => $ip]));
 }
 
 it('responde con el slug, el código y el vencimiento', function () {
@@ -114,6 +123,24 @@ it('bloquea el intento 11 desde la misma IP', function () {
 it('no comparte datos ni contadores entre pruebas', function () {
     expect(database()->table('sharedlinks')->count())->toBe(0);
     post('/laptop', ['otp' => 'xxxxxx'])->assertOk();
+});
+
+it('bloquea el intento 31 contra un link aunque cambie la IP', function () {
+    $link = share()->json('data');
+    $other = share()->json('data');
+
+    // Una IP distinta en cada intento, para no llegar al límite por IP.
+    for ($i = 1; $i <= 30; $i++) {
+        tryOtp($link['slug'], wrongOtp($link['otp']), "192.0.2.{$i}")->assertUnprocessable();
+    }
+
+    $response = tryOtp($link['slug'], $link['otp'], '192.0.2.31')
+        ->assertTooManyRequests()
+        ->assertHeader('Retry-After');
+    expect($response->body())->toContain('Demasiados intentos')->not->toContain('secreto');
+
+    // Solo se bloquea ese link.
+    expect(tryOtp($other['slug'], $other['otp'], '192.0.2.31')->assertOk()->body())->toContain('secreto');
 });
 
 it('muestra la pagina de error en una ruta desconocida', function () {
