@@ -73,18 +73,62 @@ llave publica. La de ejemplo (`dashvpn: ./keys/dashvpn.pem`) es la del paso 3. L
 rutas relativas parten de la carpeta de `config.yml`. Mira
 [Aplicaciones](#aplicaciones).
 
-### 5. Permisos
+### 5. Usuario y pool de PHP-FPM
 
-PHP-FPM corre como `www-data` y necesita escribir en la base de datos y en su
-carpeta:
+Esta aplicación es publica, asi que corre con su propio usuario y no con
+`www-data`: ese grupo lee `private.pem` y `config.yml` del backend y abre su
+socket de PHP-FPM. El usuario `dashvpn-links` no tiene shell ni carpeta personal,
+y **no debe estar en el grupo `www-data`**.
 
 ```bash
-sudo chgrp www-data . sharedlinks.db
+sudo useradd --system --user-group --no-create-home --home-dir /nonexistent \
+  --shell /usr/sbin/nologin dashvpn-links
+```
+
+Crea su pool. El socket es de `www-data` para que nginx pueda conectarse:
+
+```bash
+sudo tee /etc/php/8.4/fpm/pool.d/dashvpn-sharedlinks.conf >/dev/null <<'EOF'
+[dashvpn-sharedlinks]
+user = dashvpn-links
+group = dashvpn-links
+listen = /run/php/dashvpn-sharedlinks.sock
+listen.owner = www-data
+listen.group = www-data
+listen.mode = 0660
+pm = ondemand
+pm.max_children = 5
+EOF
+sudo php-fpm8.4 -t && sudo systemctl reload php8.4-fpm
+```
+
+### 6. Permisos
+
+El pool necesita escribir en la base de datos y en su carpeta:
+
+```bash
+sudo chgrp dashvpn-links . sharedlinks.db
 sudo chmod 1775 .
 sudo chmod 660 sharedlinks.db
 ```
 
-### 6. Servidor web
+`config.yml` y las llaves de `keys/` tambien tiene que poder leerlos.
+
+Si el backend esta en este servidor, comprueba que `dashvpn-links` no llega a sus
+secretos ni a `wg-manager`:
+
+```bash
+sudo -u dashvpn-links head -c 0 ../backend/private.pem && echo 'MAL: lee private.pem'
+sudo -u dashvpn-links head -c 0 ../backend/config.yml && echo 'MAL: lee config.yml'
+sudo -u dashvpn-links head -c 0 ../backend/app.db && echo 'MAL: lee app.db'
+sudo -u dashvpn-links sudo -n /usr/local/bin/wg-manager get-keys /var/lib/dashvpn >/dev/null \
+  && echo 'MAL: puede usar wg-manager'
+```
+
+Las tres primeras deben fallar con «Permiso denegado» y la ultima porque `sudo`
+pide contraseña. No debe salir ningun `MAL`.
+
+### 7. Servidor web
 
 Apunta a `sharedlinks/public`, por ejemplo en
 `/etc/nginx/sites-available/dashvpn-sharedlinks`:
@@ -101,7 +145,7 @@ server {
     location = /index.php {
         include fastcgi_params;
         fastcgi_param SCRIPT_FILENAME $document_root$fastcgi_script_name;
-        fastcgi_pass unix:/run/php/php8.4-fpm.sock;
+        fastcgi_pass unix:/run/php/dashvpn-sharedlinks.sock;
     }
 }
 ```
@@ -137,7 +181,7 @@ apps:
   reportes: ./keys/reportes.pem
 ```
 
-`www-data` tiene que poder leer el archivo. No hay que reiniciar nada.
+`dashvpn-links` tiene que poder leer el archivo. No hay que reiniciar nada.
 
 ### Dar de baja
 
@@ -234,8 +278,8 @@ si el código es el correcto. Hay que esperar y volver a intentarlo. Abrir el li
 no gasta intentos, y la API (`/api/links`) no tiene limite. Los envíos que
 llegan a la vez pueden pasar el máximo por algunos intentos.
 
-Los contadores se guardan en `var/rate-limit`. La carpeta la crea `www-data`:
-bastan los permisos del paso 5. Puedes borrarla para reiniciar los contadores:
+Los contadores se guardan en `var/rate-limit`. La carpeta la crea
+`dashvpn-links`: bastan los permisos del paso 6. Puedes borrarla para reiniciar los contadores:
 
 ```bash
 sudo rm -rf var/rate-limit
@@ -298,6 +342,44 @@ dejan de funcionar.
     apps:
       dashvpn: ./keys/dashvpn.pem
     ```
+
+### Desde una versión que corre como `www-data`
+
+Antes esta aplicación usaba el mismo PHP-FPM que el backend. Despues de
+`git pull` y `composer install`, sigue estos pasos en orden: el sitio sigue
+funcionando hasta el paso 5, que hace el cambio.
+
+1. En `config.yml`, comprueba que `env` es `production`.
+2. Crea el usuario y el pool del [paso 5](#5-usuario-y-pool-de-php-fpm). El pool
+anterior sigue atendiendo.
+3. Comprueba que el usuario nuevo puede leer la configuración y las llaves. Debe
+salir `bien`:
+
+    ```bash
+    sudo -u dashvpn-links head -c 0 config.yml keys/*.pem && echo bien
+    ```
+
+4. En nginx, apunta este sitio al socket nuevo. Todavia **no recargues**:
+
+    ```bash
+    sudo sed -i 's#unix:/run/php/php8.4-fpm.sock;#unix:/run/php/dashvpn-sharedlinks.sock;#' \
+      /etc/nginx/sites-available/dashvpn-sharedlinks
+    grep fastcgi_pass /etc/nginx/sites-available/dashvpn-sharedlinks
+    sudo nginx -t
+    ```
+
+    `grep` debe mostrar `dashvpn-sharedlinks.sock`. Si tu archivo es distinto,
+    cambia `fastcgi_pass` a mano.
+
+5. Cambia los permisos, borra `var/` y recarga nginx, todo seguido. `var/` es de
+`www-data` y con ella el usuario nuevo no podria guardar los contadores de
+intentos:
+
+    ```bash
+    sudo chgrp dashvpn-links . sharedlinks.db && sudo rm -rf var && sudo systemctl reload nginx
+    ```
+
+6. Abre un link para probar y haz la comprobación del [paso 6](#6-permisos).
 
 ## Desarrollo
 

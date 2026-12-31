@@ -109,6 +109,14 @@ sudo chmod 440 /etc/sudoers.d/dashvpn
 sudo visudo -c
 ```
 
+`wg-manager` solo funciona con `sudo` desde un usuario que no sea `root`: lo que
+lee y borra en `data.config_dir` lo hace con los permisos de ese usuario.
+
+**Limite conocido:** quien controle el backend puede llegar a `root`. El panel
+permite escribir `PostUp` y WireGuard lo ejecuta como `root`; es una función del
+panel. Por eso el backend no debe exponerse, y `sharedlinks`, que es publico,
+corre con [otro usuario](../sharedlinks/README.md#5-usuario-y-pool-de-php-fpm).
+
 ### 6. Permisos
 
 PHP-FPM corre como `www-data`. Necesita leer `config.yml` y `private.pem`, y
@@ -204,6 +212,19 @@ reglas viejas, fallaria y dejaria reglas de `iptables` huerfanas.
 
 La configuración de cada peer lleva `DNS =`, asi que un cliente Linux necesita
 `resolvconf` (lo trae el paquete `openresolv` o `systemd-resolved`).
+
+## Actualizar
+
+Desde `backend/`:
+
+```bash
+git pull
+composer install --no-dev --optimize-autoloader
+sudo install -o root -g root -m 755 ../scripts/wg-manager.sh /usr/local/bin/wg-manager
+```
+
+El ultimo comando vuelve a instalar `wg-manager`: `git pull` no cambia la copia
+de `/usr/local/bin`.
 
 ## Desarrollo
 

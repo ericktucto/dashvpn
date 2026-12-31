@@ -73,8 +73,17 @@ Si tiene `key_public`, sigue tambien
 [estos pasos](sharedlinks/README.md#desde-una-versión-con-key_public).
 6. En nginx, el `root` del backend pasa de `public` a `backend/public`.
 7. Ajusta los permisos de
-[backend/](backend/README.md#6-permisos) y
-[sharedlinks/](sharedlinks/README.md#5-permisos).
+[backend/](backend/README.md#6-permisos) y sigue los pasos de abajo para
+`sharedlinks/`.
+
+### `sharedlinks` con usuario propio y `wg-manager`
+
+Si `sharedlinks` corre como `www-data`, sigue en este orden:
+
+1. [Actualiza el backend](backend/README.md#actualizar), que incluye volver a
+instalar `wg-manager`.
+2. Instala las dependencias de `sharedlinks/` y pasalo a
+[su propio usuario](sharedlinks/README.md#desde-una-versión-que-corre-como-www-data).
 
 ## ¿Como contribuir al proyecto?
 
