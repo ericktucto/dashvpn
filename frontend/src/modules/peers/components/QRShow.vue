@@ -24,6 +24,7 @@ defineEmits<{
 const dataUrl = ref('')
 
 function handleClick(slug: string) {
+    dataUrl.value = ''
     getConfigPeer(slug).then(async (res) => {
         dataUrl.value = await QRCode.toDataURL(res.data)
     }).catch(toastError)
@@ -44,7 +45,7 @@ function handleClick(slug: string) {
                     <DialogTitle>{{ peer.name }}</DialogTitle>
                 </DialogHeader>
                 <div class="grid justify-center">
-                    <img :src="dataUrl" />
+                    <img v-if="dataUrl" :src="dataUrl" />
                 </div>
             </DialogContent>
         </form>
