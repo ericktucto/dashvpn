@@ -12,6 +12,22 @@ body {
     max-width: 90vw;
     overflow-wrap: anywhere;
 }
+/* Con QR, el nombre y el texto no pasan de su ancho (300 px): así el botón no se estira con ellos. */
+#formotp:has(#qrcode) .filename,
+.hint {
+    max-width: 300px;
+    margin-left: auto;
+    margin-right: auto;
+}
+#formotp:has(#qrcode) .filename {
+    margin-top: 0;
+    margin-bottom: 0;
+}
+.hint {
+    margin-top: 0;
+    margin-bottom: 16px;
+    font-size: 0.875rem;
+}
 .flex {
     display: flex;
 }

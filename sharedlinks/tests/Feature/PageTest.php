@@ -9,8 +9,8 @@ it('muestra el QR solo si la aplicación lo pide y cabe', function (array $data,
     expect(shownData($html)['qr'])->toBe($qr)
         ->and(str_contains($html, '<canvas id="qrcode">'))->toBe($qr)
         ->and(str_contains($html, '<script src="/js/vendor/qrcode.js">'))->toBe($qr)
-        ->and($html)->toContain('DESCARGAR');
-    expect(str_contains($html, '>laptop.conf</h3>'))->toBe(!$qr);
+        ->and(str_contains($html, 'Escanea el QR con la aplicación donde vas a usarlo, o descarga el archivo.'))->toBe($qr)
+        ->and($html)->toContain('Descargar archivo')->toContain('>laptop.conf</h3>');
 })->with([
     'pedido' => [['qr' => true], true],
     'pedido con 1000 bytes' => [['qr' => true, 'contents' => str_repeat('a', 1000)], true],
@@ -65,4 +65,17 @@ it('pone el foco en la casilla del código', function () {
         ->and(post("/{$link['slug']}", ['otp' => wrongOtp($link['otp'])])->assertUnprocessable()->body())
         ->toContain('Código inválido')
         ->toMatch($autofocus);
+});
+
+it('escapa el nombre del archivo', function (bool $qr) {
+    $link = share(['qr' => $qr])->assertCreated()->json('data');
+    // La API no acepta estas letras en el nombre: se escribe en la base para comprobar que la página no se fía.
+    database()->table('sharedlinks')->where('slug', $link['slug'])->update(['name' => 'a & "b" \'c\'.conf']);
+
+    expect(post("/{$link['slug']}", ['otp' => $link['otp']])->assertOk()->body())
+        ->toContain('>a &amp; &quot;b&quot; &#039;c&#039;.conf</h3>');
+})->with(['con QR' => [true], 'sin QR' => [false]]);
+
+it('explica qué hacer si el link venció', function () {
+    expect(get('/no-existe')->assertOk()->body())->toContain('Pide un link nuevo a quien te lo envió.');
 });
