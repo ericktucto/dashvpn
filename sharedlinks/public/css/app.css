@@ -8,9 +8,6 @@ body {
     padding: 0;
 }
 
-.hidden {
-    display: none !important;
-}
 .grid {
     display: grid;
 }

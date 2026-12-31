@@ -12,9 +12,6 @@ body {
     max-width: 90vw;
     overflow-wrap: anywhere;
 }
-.hidden {
-    display: none !important;
-}
 .flex {
     display: flex;
 }

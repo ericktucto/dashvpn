@@ -7,10 +7,10 @@ use function Touch\Testing\Pest\post;
 
 const HTML = ['Accept' => 'text/html'];
 
-// El JSON que la pagina del link deja en window.sharedlink.
+// Los datos que la pagina del link deja para su script.
 function shownData(string $html): array
 {
-    preg_match('/window\.sharedlink = (.*);/', $html, $matches);
+    preg_match('#<script type="application/json" id="sharedlink">(.*)</script>#', $html, $matches);
 
     return json_decode($matches[1], true, flags: JSON_THROW_ON_ERROR);
 }

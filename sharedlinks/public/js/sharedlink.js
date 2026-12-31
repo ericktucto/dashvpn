@@ -1,27 +1,33 @@
-const { createApp } = Vue
+(() => {
+    const sharedlink = JSON.parse(document.getElementById('sharedlink').textContent)
 
-createApp({
-    methods: {
-        download() {
-            const file = new Blob([window.sharedlink.contents], { type: "text/plain;charset=utf-8" })
-            const fileURL = URL.createObjectURL(file)
-            const a = document.createElement("a")
-            a.href = fileURL
-            a.download = window.sharedlink.name
-            a.click()
-        },
-    },
-    mounted() {
-        document.getElementById('formotp').classList.remove('hidden')
-        if (!window.sharedlink.qr) return
-        // QRious guarda un byte por letra: se le pasan los bytes en UTF-8 para no perder tildes.
-        const bytes = new TextEncoder().encode(window.sharedlink.contents)
-        new QRious({
-            element: document.getElementById('qrcode'),
-            value: String.fromCharCode(...bytes),
-            size: 300,
-            padding: 20,
-        })
-    }
-}).mount('#app')
+    document.getElementById('download').addEventListener('click', () => {
+        const file = new Blob([sharedlink.contents], { type: "text/plain;charset=utf-8" })
+        const fileURL = URL.createObjectURL(file)
+        const a = document.createElement("a")
+        a.href = fileURL
+        a.download = sharedlink.name
+        a.click()
+    })
 
+    if (!sharedlink.qr) return
+
+    // La librería guarda un byte por letra: se le pasan los bytes en UTF-8 para no perder tildes.
+    const bytes = new TextEncoder().encode(sharedlink.contents)
+    const qr = qrcode(0, 'L')
+    qr.addData(String.fromCharCode(...bytes), 'Byte')
+    qr.make()
+
+    // 300 px con al menos 20 de margen y módulos de un número entero de píxeles, para que se lean bien.
+    const size = 300
+    const cell = Math.max(1, Math.floor((size - 40) / qr.getModuleCount()))
+    const margin = Math.floor((size - cell * qr.getModuleCount()) / 2)
+
+    const canvas = document.getElementById('qrcode')
+    canvas.width = canvas.height = size
+    const context = canvas.getContext('2d')
+    context.fillStyle = 'white'
+    context.fillRect(0, 0, size, size)
+    context.translate(margin, margin)
+    qr.renderTo2dContext(context, cell)
+})()

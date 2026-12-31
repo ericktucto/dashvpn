@@ -1,54 +1,33 @@
-const { createApp } = Vue
+(() => {
+    const input = document.getElementById('inputcode')
+    const boxes = document.querySelectorAll('#showcode span')
 
-createApp({
-    data() {
-        return {
-            code: '',
-        }
-    },
-    computed: {
-        focusClassOTP() {
-            return this.code.split('').map(() => "x")
-        },
-        first() {
-            return this.code[0] ?? ''
-        },
-        second() {
-            return this.code[1] ?? ''
-        },
-        third() {
-            return this.code[2] ?? ''
-        },
-        fourth() {
-            return this.code[3] ?? ''
-        },
-        fifth() {
-            return this.code[4] ?? ''
-        },
-        sixth() {
-            return this.code[5] ?? ''
-        }
-    },
-    methods: {
-        onlyNumbers(e) {
-            if (e.ctrlKey || e.metaKey) return
-            if (
-                !/[0-9]/.test(e.key) &&
-                !['Backspace', 'Tab', 'Enter'].includes(e.key)
-            ) {
-                e.preventDefault()
-            }
-        },
-        handleInput(e) {
-            const value = e.target.value
-                .replace(/\D/g, '') // elimina todo lo que no sea número
-                .slice(0, 6)
-
-            this.code = value
-        }
-    },
-    mounted() {
-        document.getElementById('formotp').classList.remove('hidden')
+    // Muestra cada número en su casilla y marca la que toca escribir.
+    function render() {
+        const code = input.value
+        const active = Math.min(code.length, boxes.length - 1)
+        boxes.forEach((box, i) => {
+            box.textContent = code[i] ?? ''
+            box.classList.toggle('active', i === active)
+        })
     }
-}).mount('#app')
 
+    input.addEventListener('keydown', (e) => {
+        if (e.ctrlKey || e.metaKey) return
+        if (
+            !/[0-9]/.test(e.key) &&
+            !['Backspace', 'Tab', 'Enter'].includes(e.key)
+        ) {
+            e.preventDefault()
+        }
+    })
+
+    input.addEventListener('input', () => {
+        input.value = input.value
+            .replace(/\D/g, '') // elimina todo lo que no sea número
+            .slice(0, 6)
+        render()
+    })
+
+    render()
+})()

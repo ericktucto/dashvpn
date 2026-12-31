@@ -5,6 +5,7 @@ require_once dirname(__DIR__) . '/vendor/autoload.php';
 use App\Api\Controllers\LinkController;
 use App\Api\Middlewares\SignatureMiddleware;
 use App\Web\Controllers\HomeController;
+use App\Web\Middlewares\SecurityHeadersMiddleware;
 use Psr\Http\Message\ServerRequestInterface;
 use Symfony\Component\Cache\Adapter\ArrayAdapter;
 use Symfony\Component\Cache\Adapter\FilesystemAdapter;
@@ -21,6 +22,9 @@ $kernel = new Kernel(dirname(__DIR__) . '/' . $config);
 $kernel->addProvider(new EloquentProvider());
 $kernel->addProvider(new TwigProvider(errorPages: true));
 $app = Application::create($kernel);
+
+// Con wrap() las cabeceras salen tambien en las respuestas de error.
+$app->route()->wrap(new SecurityHeadersMiddleware());
 
 $app->route()->get("/{slug}", [HomeController::class, 'index']);
 
