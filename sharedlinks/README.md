@@ -246,6 +246,7 @@ el `slug`: cada petición crea un link nuevo.
 | `400` | El cuerpo no es JSON o no es UTF-8 |
 | `422` | Falta un campo o no vale; `errors` dice cual |
 | `413` | El cuerpo supera el limite del servidor web (1 MB en nginx) |
+| `429` | La aplicación llego a su [tope de links](#limite-de-intentos); `Retry-After` dice cuántos segundos esperar |
 | `500` | Fallo de la instalación, por ejemplo una llave que no se puede leer. La causa sale en el log |
 
 ### Hora de los servidores
@@ -275,12 +276,18 @@ Para que nadie adivine el código, los envíos del formulario estan limitados:
 
 Al agotarlos la respuesta es un `429` con la pagina «Demasiados intentos», tambien
 si el código es el correcto. Hay que esperar y volver a intentarlo. Abrir el link
-no gasta intentos, y la API (`/api/links`) no tiene limite. Los envíos que
-llegan a la vez pueden pasar el máximo por algunos intentos.
+no gasta intentos. Los envíos que llegan a la vez pueden pasar el máximo por
+algunos intentos.
 
-Los contadores se guardan en `var/rate-limit`. La carpeta la crea
-`dashvpn-links`: bastan los permisos del paso 6. Puedes borrarla para reiniciar
-los contadores:
+La API (`/api/links`) tiene un tope por aplicación: 100 links seguidos, y se
+recupera uno cada 9 segundos. Como un link dura 15 minutos, una aplicación tiene
+como mucho unos 200 vivos. Cuentan todas las peticiones bien firmadas, tambien
+las que responden `400` o `422`; las que no pasan la firma no gastan nada.
+
+Los contadores se guardan en `var/rate-limit`, y los caducados se borran solos,
+como mucho cada 15 minutos. La carpeta la crea `dashvpn-links`: bastan los
+permisos del paso 6, que hacen falta tanto para abrir links como para crearlos.
+Puedes borrarla para reiniciar los contadores:
 
 ```bash
 sudo rm -rf var/rate-limit
@@ -316,6 +323,9 @@ Desde `sharedlinks/`:
 git pull
 composer install --no-dev --optimize-autoloader
 ```
+
+Con eso basta, sin migraciones ni cambios en `config.yml`, salvo que vengas de una
+de estas versiones.
 
 ### Desde una versión con `key_public`
 

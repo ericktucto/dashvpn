@@ -10,6 +10,7 @@ use Psr\Http\Message\ResponseInterface;
 use Touch\Http\Request;
 use Touch\Http\Response;
 use GuzzleHttp\Client;
+use GuzzleHttp\Exception\ClientException;
 use GuzzleHttp\Exception\GuzzleException;
 
 
@@ -84,6 +85,15 @@ final class SharedLinkController
                 'allow_redirects' => false,
             ]);
         } catch (GuzzleException $e) {
+            // Se llego al tope de links de esta aplicación: no es un fallo de sharedlinks.
+            if ($e instanceof ClientException && $e->getResponse()->getStatusCode() === 429) {
+                return $this->sharedError(
+                    $e->getMessage(),
+                    'Se crearon demasiados links. Espera un minuto y vuelve a intentarlo.',
+                    429,
+                );
+            }
+
             return $this->sharedError($e->getMessage());
         }
 
@@ -108,12 +118,13 @@ final class SharedLinkController
         ]);
     }
 
-    private function sharedError(string $cause): ResponseInterface
-    {
+    private function sharedError(
+        string $cause,
+        string $message = 'No se pudo crear el link. Revisa que sharedlinks este funcionando.',
+        int $status = 502,
+    ): ResponseInterface {
         error_log("sharedlinks: {$cause}");
 
-        return Response::json([
-            'message' => 'No se pudo crear el link. Revisa que sharedlinks este funcionando.',
-        ], 502);
+        return Response::json(['message' => $message], $status);
     }
 }
