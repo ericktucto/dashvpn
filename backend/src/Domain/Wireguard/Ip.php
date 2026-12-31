@@ -8,7 +8,7 @@ final class Ip
         private string $ip,
     ) {
         if (filter_var($ip, FILTER_VALIDATE_IP) === false) {
-            throw new \Exception('Invalid IP');
+            throw new DataException('Invalid IP');
         }
     }
 

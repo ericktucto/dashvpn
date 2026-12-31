@@ -5,9 +5,9 @@ namespace App\Services;
 use App\Builders\PeerConfig;
 use App\Domain\Wireguard\Peer;
 use App\Domain\Wireguard\Server;
+use App\Domain\Wireguard\WireguardException;
 use App\Helper;
 use App\Adapters\Wireguard\FileToPeer;
-use Exception;
 
 trait HasPeerManage
 {
@@ -56,48 +56,57 @@ trait HasPeerManage
     }
 
     /**
-     * @return list<Peer>|false
+     * Una lista vacia es que no hay peers. Si no se pueden leer, hay excepción:
+     * con una lista vacia se escribiria un `wg0.conf` sin ellos.
+     *
+     * @return list<Peer>
      */
-    public function getPeers(): array|false
+    public function getPeers(): array
     {
-        $result = (bool) exec("ls {$this->prefix}/peers/*.conf", $output);
-        if (!$result || !$output) {
-            return false;
+        $directory = "{$this->prefix}/peers";
+        if (!file_exists($directory) && is_readable($this->prefix) && is_executable($this->prefix)) {
+            return [];
         }
 
-        $psk = file_get_contents("{$this->prefix}/wg0.psk");
-        if ($psk === false) {
-            return false;
+        $files = is_dir($directory) ? @scandir($directory) : false;
+        if ($files === false) {
+            throw new WireguardException("No se puede leer la carpeta {$directory}");
         }
+        $files = array_filter(
+            $files,
+            fn(string $file) => !str_starts_with($file, '.') && str_ends_with($file, '.conf'),
+        );
+        if (!$files) {
+            return [];
+        }
+
+        $psk = $this->readFile("{$this->prefix}/wg0.psk");
 
         $peers = [];
 
         $adapter = new FileToPeer();
-        /** @var string[] $output */
-        foreach ($output as $peer) {
-            $data = explode("\n", (string) file_get_contents($peer));
+        foreach ($files as $file) {
+            $path = "{$directory}/" . substr($file, 0, -strlen('.conf'));
 
-            // keys
             $keys = [
+                'publicKey' => $this->readFile("{$path}.pub"),
+                'privateKey' => $this->readFile("{$path}.key"),
                 'presharedKey' => $psk,
             ];
 
-            $pub = preg_replace('/.conf$/', '.pub', $peer);
-            if ($pub === null) {
-                throw new Exception('Cant get public key');
-            }
-            $keys['publicKey'] = (string) file_get_contents($pub);
-
-            $prv = preg_replace('/.conf$/', '.key', $peer);
-            if ($prv === null) {
-                throw new Exception('Cant get private key');
-            }
-            $keys['privateKey'] = (string) file_get_contents($prv);
-
-            $peers[] = $adapter->parse($keys, $data);
+            $peers[] = $adapter->parse($keys, explode("\n", $this->readFile("{$path}.conf")));
         }
 
         return $peers;
+    }
+
+    protected function readFile(string $path): string
+    {
+        $content = @file_get_contents($path);
+        if ($content === false) {
+            throw new WireguardException("No se puede leer {$path}");
+        }
+        return $content;
     }
 
     public function setPeerFile(Peer $peer, Server $server): void

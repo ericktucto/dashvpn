@@ -6,7 +6,6 @@ use App\Domain\Wireguard\Ip;
 use App\Services\WireguardService;
 use App\Services\WireguardWrapper;
 use GuzzleHttp\Psr7\Response as GuzzleResponse;
-use Illuminate\Support\Str;
 use Psr\Http\Message\ResponseInterface;
 use Touch\Http\Request;
 use Touch\Http\Response;
@@ -33,17 +32,6 @@ final class PeerController
         ]);
     }
 
-    protected function isPeerNameExists(string $slug): bool
-    {
-        $peers = $this->service->peers();
-        foreach ($peers as $peer) {
-            if ($peer->getSlug() === $slug) {
-                return true;
-            }
-        }
-        return false;
-    }
-
     /**
      * @psalm-suppress PossiblyUnusedMethod
      */
@@ -51,13 +39,6 @@ final class PeerController
         Request $request
     ): ResponseInterface {
         $json = json_decode($request->getBody()->getContents());
-
-        $slug = Str::slug($json->name);
-        if ($this->isPeerNameExists($slug)) {
-            return Response::json([
-                'message' => 'Peer name already exists',
-            ], 422);
-        }
 
         return Response::json([
             'data' => $this->service->createPeer(
@@ -77,23 +58,17 @@ final class PeerController
     ): ResponseInterface {
         $json = json_decode($request->getBody()->getContents());
 
-        try {
-            $peer = $this->service->updatePeer(
-                $args['slug'],
-                $json->name,
-                new Ip($json->address),
-                $json->allowedIps,
-            );
+        $peer = $this->service->updatePeer(
+            $args['slug'],
+            $json->name,
+            new Ip($json->address),
+            $json->allowedIps,
+        );
 
-            return Response::json([
-                'data' => $peer->toArray(),
-                'message' => 'Peer updated',
-            ]);
-        } catch (\Exception $e) {
-            return Response::json([
-                'message' => $e->getMessage(),
-            ], 422);
-        }
+        return Response::json([
+            'data' => $peer->toArray(),
+            'message' => 'Peer updated',
+        ]);
     }
 
     /**

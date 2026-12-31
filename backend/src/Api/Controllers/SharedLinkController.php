@@ -45,11 +45,6 @@ final class SharedLinkController
         }
 
         $peers = $this->wrapper->getPeers();
-        if ($peers === false) {
-            return Response::json([
-                'message' => 'Error getting peers',
-            ], 500);
-        }
 
         $target = null;
         foreach ($peers as $peer) {

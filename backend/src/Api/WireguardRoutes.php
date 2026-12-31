@@ -5,6 +5,7 @@ namespace App\Api;
 use App\Api\Controllers\PeerController;
 use App\Api\Controllers\ServerController;
 use App\Api\Controllers\SharedLinkController;
+use App\Api\Middlewares\WireguardErrorMiddleware;
 use League\Route\RouteGroup;
 use Override;
 use Touch\Http\Route;
@@ -14,6 +15,8 @@ final class WireguardRoutes extends Route
     #[Override]
     protected function routes(RouteGroup $group): void
     {
+        $group->middleware(new WireguardErrorMiddleware());
+
         $group->get('/server', [ServerController::class, 'index']);
         $group->post('/server', [ServerController::class, 'store']);
         $group->get('/server/recommended', [ServerController::class, 'recommended']);

@@ -50,6 +50,26 @@ final class Server implements KeyAwareInterface, VPNAddressInterface
         return implode('.', $parts);
     }
 
+    /** La IP de la red /24 del servidor que termina en ese número. */
+    public function hostAddress(int $number): string
+    {
+        return (string) preg_replace('/[0-9]+$/', (string) $number, $this->address);
+    }
+
+    /** Si un peer puede usarla: de .2 a .254 en la red del servidor y distinta de la suya. */
+    public function acceptsPeerAddress(string $address): bool
+    {
+        if (
+            $address === $this->address
+            || filter_var($address, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4) === false
+        ) {
+            return false;
+        }
+        $number = (int) substr((string) strrchr($address, '.'), 1);
+
+        return $number >= 2 && $number <= 254 && $this->hostAddress($number) === $address;
+    }
+
     public function getPostUpParsed(): string
     {
         $result = [];

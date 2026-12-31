@@ -5,11 +5,14 @@ namespace App\Services;
 use App\Adapters\Wireguard\FileToPeer;
 use App\Builders\PeerConfig;
 use App\Builders\ServerConfig;
+use App\Domain\Wireguard\DataException;
 use App\Domain\Wireguard\Ip;
 use App\Domain\Wireguard\Peer;
 use App\Domain\Wireguard\Server;
+use App\Domain\Wireguard\WireguardException;
 use App\Helper;
 use App\Models\Server as AppServer;
+use Closure;
 use DI\Attribute\Inject;
 use Exception;
 use Illuminate\Support\Str;
@@ -69,10 +72,7 @@ class WireguardWrapper implements PeerManageInterface
 
     public function createServer(AppServer $server): Server
     {
-        $peers = $this->getPeers();
-        if (is_array($peers)) {
-            array_map(fn(Peer $peer) => $this->removeFileOfPeer($peer), $peers);
-        }
+        array_map(fn(Peer $peer) => $this->removeFileOfPeer($peer), $this->getPeers());
         return $this->manager->createServer(
             new Ip($server->ip),
             $server->listenPort,
@@ -90,6 +90,27 @@ class WireguardWrapper implements PeerManageInterface
     }
 
     /**
+     * Hace los cambios de uno en uno: dos a la vez podrian dar la misma IP.
+     *
+     * @template T
+     * @param Closure(): T $change
+     * @return T
+     */
+    public function locked(Closure $change): mixed
+    {
+        $lock = @fopen("{$this->prefix}/.lock", 'c');
+        if ($lock === false || !flock($lock, LOCK_EX)) {
+            throw new WireguardException("No se puede bloquear {$this->prefix}/.lock");
+        }
+
+        try {
+            return $change();
+        } finally {
+            fclose($lock);
+        }
+    }
+
+    /**
      * @param list<string> $allowedIps
      */
     public function updatePeer(
@@ -98,87 +119,74 @@ class WireguardWrapper implements PeerManageInterface
         Ip $address,
         array $allowedIps = [],
     ): Peer {
-        $newSlug = Str::slug($name);
+        return $this->locked(function () use ($searchBySlug, $name, $address, $allowedIps): Peer {
+            $newSlug = Str::slug($name);
+            $server = $this->requireServer();
 
-        $server = $this->getServer();
-        if ($server === null) {
-            throw new Exception('Server not found');
-        }
-
-        $peers = $this->getPeers();
-        if ($peers === false) {
-            throw new Exception('Cant get peers');
-        }
-        $target = null;
-        $currentKey = 0;
-        foreach ($peers as $key => $peer) {
-            if (
-                $peer->getAddress() === $address->getValue() && $peer->getSlug() !== $searchBySlug
-            ) {
-                throw new Exception('Ip already used');
+            $peers = $this->getPeers();
+            $target = null;
+            $currentKey = 0;
+            foreach ($peers as $key => $peer) {
+                if ($peer->getSlug() === $searchBySlug) {
+                    $target = $peer;
+                    $currentKey = $key;
+                } elseif ($peer->getAddress() === $address->getValue()) {
+                    throw new DataException('Ip already used');
+                }
             }
-            if ($peer->getSlug() === $searchBySlug) {
-                $target = $peer;
-                $currentKey = $key;
+            if (!$target) {
+                throw new DataException('Peer not found');
             }
-        }
-        if (!$target) {
-            throw new Exception('Peer not found');
-        }
+            $this->checkName($name, $peers, $searchBySlug);
+            if (!$server->acceptsPeerAddress($address->getValue())) {
+                throw new DataException(
+                    'La IP tiene que ser de la red del servidor, de .2 a .254 y distinta de la suya',
+                );
+            }
 
-        if ($target->getSlug() !== $newSlug) {
-            file_put_contents("{$this->prefix}/peers/{$newSlug}.pub", $target->getPublicKey());
-            file_put_contents("{$this->prefix}/peers/{$newSlug}.key", $target->getPrivateKey());
-            $this->removeFileOfPeer($target);
-        }
+            if ($target->getSlug() !== $newSlug) {
+                file_put_contents("{$this->prefix}/peers/{$newSlug}.pub", $target->getPublicKey());
+                file_put_contents("{$this->prefix}/peers/{$newSlug}.key", $target->getPrivateKey());
+                $this->removeFileOfPeer($target);
+            }
 
-        $peer = new Peer(
-            $name,
-            $address->getValue(),
-            $allowedIps,
-            $target->getPublicKey(),
-            $target->getPrivateKey(),
-            $target->getPresharedKey(),
-        );
+            $peer = new Peer(
+                $name,
+                $address->getValue(),
+                $allowedIps,
+                $target->getPublicKey(),
+                $target->getPrivateKey(),
+                $target->getPresharedKey(),
+            );
 
-        $this->setPeerFile($peer, $server);
+            $this->setPeerFile($peer, $server);
 
-        $peers[$currentKey] = $peer;
-        $this->manager->reloadFileConfig($server, $peers);
+            $peers[$currentKey] = $peer;
+            $this->manager->reloadFileConfig($server, $peers);
 
-        return $peer;
+            return $peer;
+        });
     }
 
     public function deletePeer(string $slug): void
     {
-        $server = $this->getServer();
-        if ($server === null) {
-            throw new Exception('Server not found');
-        }
+        $this->locked(function () use ($slug): void {
+            $server = $this->requireServer();
 
-        $peers = $this->getPeers();
-        if ($peers === false) {
-            return;
-        }
-
-        $target = null;
-        foreach ($peers as $peer) {
-            if ($peer->getSlug() === $slug) {
-                $target = $peer;
-                break;
+            $target = null;
+            foreach ($this->getPeers() as $peer) {
+                if ($peer->getSlug() === $slug) {
+                    $target = $peer;
+                    break;
+                }
             }
-        }
-        if (!$target) {
-            return;
-        }
-        $this->removeFileOfPeer($target);
+            if (!$target) {
+                return;
+            }
+            $this->removeFileOfPeer($target);
 
-        $peers = $this->getPeers();
-        if ($peers === false) {
-            $peers = [];
-        }
-
-        $this->manager->reloadFileConfig($server, $peers);
+            $this->manager->reloadFileConfig($server, $this->getPeers());
+        });
     }
 
     /**
@@ -187,87 +195,79 @@ class WireguardWrapper implements PeerManageInterface
     public function createPeer(
         string $name,
         array $allowedIps = [],
-    ): ?Peer
-    {
-        $this->generatePeersDirectory();
+    ): Peer {
+        return $this->locked(function () use ($name, $allowedIps): Peer {
+            $server = $this->requireServer();
+            $this->generatePeersDirectory();
 
-        $server = $this->getServer();
-        if (!$server) {
-            throw new Exception('Server not found');
-        }
-        $slug = Str::slug($name);
+            $peers = $this->getPeers();
+            $this->checkName($name, $peers);
+            $address = $this->freeAddress($server, $peers);
 
-        $keys = $this->generateKeysPeers($slug);
-        if ($keys === false) {
-            throw new Exception('Cant generate keys');
-        }
+            $keys = $this->generateKeysPeers(Str::slug($name));
+            if ($keys === false) {
+                throw new WireguardException('No se pudieron generar las llaves del peer');
+            }
 
-        $peer = new Peer(
-            $name,
-            $this->nextAllowAddress()->getValue(),
-            $allowedIps,
-            $keys['publicKey'],
-            $keys['privateKey'],
-            $keys['presharedKey'],
-        );
+            $peer = new Peer(
+                $name,
+                $address,
+                $allowedIps,
+                $keys['publicKey'],
+                $keys['privateKey'],
+                $keys['presharedKey'],
+            );
 
-        $this->setPeerFile($peer, $server);
-        $peers = $this->getPeers();
-        if ($peers === false) {
-            throw new Exception('Cant create peer');
-        }
-        $this->manager->reloadFileConfig($server, $peers);
+            $this->setPeerFile($peer, $server);
+            $this->manager->reloadFileConfig($server, $this->getPeers());
 
-        return $peer;
+            return $peer;
+        });
     }
 
     public function nextAllowAddress(): Ip
     {
-        $address = $this->getServer()?->getAddress() ?? null;
-        if ($address === null) {
-            throw new Exception('Server not found');
-        }
+        return new Ip($this->freeAddress($this->requireServer(), $this->getPeers()));
+    }
 
-        $peers = $this->getPeers();
+    protected function requireServer(): Server
+    {
+        return $this->getServer() ?? throw new DataException('Server not found');
+    }
 
-        if ($peers === false || count($peers) === 0) {
-            $newIp = preg_replace("/([0-9]+)$/", "2", $address);
-            return is_string($newIp) ? new Ip(
-                $newIp
-            ) : throw new Exception('Invalid ip');
-        }
-
-        $numbers = array_map(function (Peer $peer) {
-            $ip = $peer->getAddress();
-            $number = (int) preg_replace("/^[0-9]+\.[0-9]+.[0-9]+.([0-9]+)$/", "$1", $ip);
-            return $number;
-        }, $peers);
-
-        sort($numbers);
-
-        $ip = preg_replace("/\/32/", "", $peers[0]->getAddress());
-        if (!is_string($ip)) {
-            throw new Exception('Invalid ip');
-        }
-
-        $i = 0;
-        foreach ($numbers as $number) {
-            if ($number !== ($i + 2)) {
-                $newIp = preg_replace("/([0-9]+)$/", (string) ($i + 2), $ip);
-                return is_string($newIp)
-                    ? new Ip($newIp)
-                    : throw new Exception('Invalid ip');
+    /**
+     * @param list<Peer> $peers
+     */
+    protected function freeAddress(Server $server, array $peers): string
+    {
+        $used = array_map(fn(Peer $peer) => $peer->getAddress(), $peers);
+        for ($number = 2; $number <= 254; $number++) {
+            $address = $server->hostAddress($number);
+            if ($server->acceptsPeerAddress($address) && !in_array($address, $used, true)) {
+                return $address;
             }
-            $i++;
         }
+        throw new DataException('No quedan IP libres en la red del servidor');
+    }
 
-        $number = ip2long($address);
-
-        if ($number === false) {
-            throw new Exception('Invalid ip');
+    /**
+     * @param list<Peer> $peers
+     * @param string|null $ownSlug el del peer que se edita
+     */
+    protected function checkName(string $name, array $peers, ?string $ownSlug = null): void
+    {
+        // Acaban en `wg0.conf`, donde un salto de linea abre otra linea de configuración.
+        if (preg_match('/[\p{Cc}\x{2028}\x{2029}]/u', $name) !== 0) {
+            throw new DataException('El nombre no puede tener saltos de linea ni caracteres de control');
         }
-        return new Ip(
-            long2ip($number + count($numbers) + 1)
-        );
+        $slug = Str::slug($name);
+        if ($slug === '') {
+            throw new DataException('El nombre necesita al menos una letra o un número');
+        }
+        foreach ($peers as $peer) {
+            if ($peer->getSlug() === $slug && $slug !== $ownSlug) {
+                throw new DataException('Peer name already exists');
+            }
+        }
     }
 }

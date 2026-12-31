@@ -2,10 +2,10 @@
 
 namespace App\Services;
 
+use App\Domain\Wireguard\DataException;
 use App\Domain\Wireguard\Ip;
 use App\Domain\Wireguard\Peer;
 use App\Domain\Wireguard\Server;
-use Exception;
 use App\Models\Server as AppServer;
 use Illuminate\Database\ConnectionResolverInterface;
 
@@ -31,8 +31,7 @@ final class WireguardService
      */
     public function peers(): array
     {
-        $peers = $this->wrapper->getPeers();
-        return is_array($peers) ? $peers : [];
+        return $this->wrapper->getPeers();
     }
 
     /**
@@ -48,18 +47,32 @@ final class WireguardService
         array $postDown,
         string $interface,
     ): Server {
-        /** @var AppServer */
-        $server = AppServer::query()->firstOrNew();
-        $server->ip = $ip->getValue();
-        $server->listenPort = $listenPort;
-        $server->address = $address->getValue();
-        $server->dns = $dns->getValue();
-        $server->interface = $interface;
-        $server->postUp = join('; ', $postUp);
-        $server->postDown = join('; ', $postDown);
-        $server->save();
+        if (filter_var($address->getValue(), FILTER_VALIDATE_IP, FILTER_FLAG_IPV4) === false) {
+            throw new DataException('La IP de la interfaz tiene que ser IPv4');
+        }
 
-        return $this->wrapper->createServer($server);
+        return $this->wrapper->locked(function () use (
+            $ip,
+            $listenPort,
+            $address,
+            $dns,
+            $postUp,
+            $postDown,
+            $interface,
+        ): Server {
+            /** @var AppServer */
+            $server = AppServer::query()->firstOrNew();
+            $server->ip = $ip->getValue();
+            $server->listenPort = $listenPort;
+            $server->address = $address->getValue();
+            $server->dns = $dns->getValue();
+            $server->interface = $interface;
+            $server->postUp = join('; ', $postUp);
+            $server->postDown = join('; ', $postDown);
+            $server->save();
+
+            return $this->wrapper->createServer($server);
+        });
     }
 
     /**
@@ -69,16 +82,10 @@ final class WireguardService
         string $name,
         array $allowedIps = [],
     ): Peer {
-        $peer = $this->wrapper->createPeer(
+        return $this->wrapper->createPeer(
             $name,
             $allowedIps,
         );
-
-        if (!$peer) {
-            throw new Exception('Cant create peer');
-        }
-
-        return $peer;
     }
 
     /**

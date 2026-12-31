@@ -19,9 +19,9 @@ interface PeerManageInterface
     public function generateKeysPeers(string $target): array|false;
 
     /**
-     * @return list<Peer>|false
+     * @return list<Peer>
      */
-    public function getPeers(): array|false;
+    public function getPeers(): array;
 
     public function setPeerFile(Peer $peer, Server $server): void;
 }
