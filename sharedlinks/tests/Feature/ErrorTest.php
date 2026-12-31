@@ -1,10 +1,9 @@
 <?php
 
 it('no escribe la clave ni el código si falla la base de datos', function () {
-    // La tabla del esquema antiguo, como en una actualización a medias.
+    // La tabla sin la última migración, como en una actualización a medias.
     $db = database();
-    $db->unprepared('DROP TABLE sharedlinks');
-    $db->unprepared(file_get_contents(glob(dirname(__DIR__, 2) . '/databases/migrations/*_create_*.sql')[0]));
+    $db->unprepared(file_get_contents(glob(dirname(__DIR__, 2) . '/databases/migrations/*_recreate_*.sql')[0]));
 
     // Los datos de la consulta, para saber qué código se generó.
     $bindings = [];
@@ -31,12 +30,12 @@ it('no escribe la clave ni el código si falla la base de datos', function () {
         && preg_match('/^[0-9]{6}\z/', $value) === 1));
 
     expect($otp)->toBeString()
-        ->and($written)->toContain('no column named app')
+        ->and($written)->toContain('no column named once')
         ->not->toContain('zq-secreto')
         ->not->toContain($otp)
         ->not->toContain('insert into')
         // config.testing.yml lleva debug: true, así que la respuesta trae el error.
-        ->and($body)->toContain('no column named app')
+        ->and($body)->toContain('no column named once')
         ->not->toContain('zq-secreto')
         ->not->toContain($otp)
         ->not->toContain('insert into');

@@ -199,6 +199,7 @@ El cuerpo es JSON:
 | `name` | Nombre del archivo que descarga el visitante. De 1 a 100 letras, números, espacios, `.`, `_` o `-`, sin empezar por punto |
 | `contents` | El texto del archivo, en UTF-8, no vacío y de hasta 256 KB |
 | `qr` | Opcional, `true` para mostrar un QR (`false` si no se envía). Solo aparece si `contents` no pasa de 1000 bytes |
+| `once` | Opcional, `true` para que el link solo se abra una vez (`false` si no se envía). Mira [Links de un solo uso](#links-de-un-solo-uso) |
 
 Solo se admite texto, no archivos binarios.
 
@@ -247,6 +248,52 @@ el `slug`: cada petición crea un link nuevo.
 | `429` | La aplicación llego a su [tope de links](#limite-de-intentos); `Retry-After` dice cuántos segundos esperar |
 | `500` | Fallo de la instalación, por ejemplo una llave que no se puede leer. La causa sale en el log |
 
+### Links de un solo uso
+
+Con `"once": true`, el link se gasta al poner el código correcto, y su contenido
+se borra de la base de datos en ese momento. Ver el formulario o fallar el código
+no lo gasta. Quien lo abra despues ve «Ya se usó».
+
+El visitante puede descargar el archivo mientras no cierre ni recargue la pagina.
+Si la cierra antes, o se corta la conexión justo al abrirla, hay que crear otro
+link.
+
+### Saber si un link se abrió
+
+```
+POST /api/links/status
+```
+
+Solo responde a la aplicación que creó el link. El cuerpo lleva su `slug`, y las
+cabeceras y la firma son las mismas que para crear uno. Con las variables del
+ejemplo anterior:
+
+```bash
+BODY='{"slug": "9f1c2b7a4d8e4f0a8b3c6d5e2f1a0b9c"}'
+TS=$(date +%s)
+SIGNATURE=$(printf '%s\n%s' "$TS" "$BODY" | openssl dgst -sha256 -sign reportes.key | openssl base64 -A)
+
+curl -sS "$URL/api/links/status" \
+  -H 'Content-Type: application/json' \
+  -H 'X-App: reportes' \
+  -H "X-Timestamp: $TS" \
+  -H "X-Signature: $SIGNATURE" \
+  --data-binary "$BODY"
+```
+
+Responde `200`:
+
+```json
+{"data":{"slug":"9f1c2b7a4d8e4f0a8b3c6d5e2f1a0b9c","opened_at":"2026-12-30T18:45:10+00:00","exp":"2026-12-30T18:58:01+00:00"}}
+```
+
+`opened_at` es la primera vez que alguien puso el código correcto, o `null` si
+nadie lo hizo. No dice si llego a descargar el archivo.
+
+Se puede preguntar hasta un día despues de que venza. Pasado ese tiempo responde
+`404`, igual que con un link que no existe o que es de otra aplicación. Los demás
+errores son los de la tabla de arriba.
+
 ### Hora de los servidores
 
 La hora de este servidor y la de cada aplicación tienen que estar sincronizadas:
@@ -255,13 +302,15 @@ salir `System clock synchronized: yes`.
 
 ## Links vencidos
 
-Los links guardan claves privadas, asi que los vencidos se borran de la base de
-datos cada vez que se crea o se abre cualquier link. Si nadie usa el sitio, el
+Los links guardan claves privadas, asi que el nombre, el contenido y el código de
+los vencidos se borran de la base de datos cada vez que se crea, se abre o se
+consulta cualquier link. Un día despues se borra tambien el resto, que solo sirve
+para [saber si se abrió](#saber-si-un-link-se-abrió). Si nadie usa el sitio, el
 ultimo se queda guardado: para que no dependa de eso, añade con `crontab -e` esta
-linea, que los borra cada 15 minutos:
+linea, que hace lo mismo cada 15 minutos:
 
 ```
-*/15 * * * * sqlite3 /var/www/dashvpn/sharedlinks/sharedlinks.db "DELETE FROM sharedlinks WHERE exp <= datetime('now')"
+*/15 * * * * sqlite3 /var/www/dashvpn/sharedlinks/sharedlinks.db "UPDATE sharedlinks SET name = '', contents = '', otp = '' WHERE exp <= datetime('now'); DELETE FROM sharedlinks WHERE exp <= datetime('now', '-1 day')"
 ```
 
 La hora de `exp` es la de PHP, UTC si no has cambiado `date.timezone`.
@@ -282,6 +331,8 @@ La API (`/api/links`) tiene un tope por aplicación: 100 links seguidos, y se
 recupera uno cada 9 segundos. Como un link dura 15 minutos, una aplicación tiene
 como mucho unos 200 vivos. Cuentan todas las peticiones bien firmadas, tambien
 las que responden `400` o `422`; las que no pasan la firma no gastan nada.
+Preguntar si un link se abrió tiene un tope aparte: 300 preguntas seguidas, y se
+recupera una cada 3 segundos.
 
 Los contadores se guardan en `var/rate-limit`, y los caducados se borran solos,
 como mucho cada 15 minutos. La carpeta la crea `dashvpn-links`: bastan los
@@ -326,6 +377,25 @@ composer install --no-dev --optimize-autoloader
 Con eso basta, sin migraciones ni cambios en `config.yml`, salvo que vengas de una
 de estas versiones.
 
+### Desde una versión sin links de un solo uso
+
+Si esta orden no escribe nada, te falta una migración:
+
+```bash
+sqlite3 sharedlinks.db .schema | grep opened_at
+```
+
+Ejecutala **una sola vez**, justo despues de `git pull`: hasta entonces el sitio
+responde 500. No borra los links guardados.
+
+```bash
+sqlite3 sharedlinks.db < databases/migrations/2026_12_31_12_00_00_add_opened_at_to_sharedlinks_table.sql
+```
+
+Si añadiste a `crontab` la linea de [Links vencidos](#links-vencidos), cambiala
+por la nueva. La anterior borra los links al vencer, y despues no podrias saber si
+se abrieron.
+
 ### Desde una versión con `key_public`
 
 Si tu `config.yml` tiene `key_public`, además de los dos comandos anteriores
@@ -333,10 +403,12 @@ sigue estos pasos. La API cambio, asi que **actualiza el backend a la vez**: con
 solo uno de los dos actualizado no se puede compartir. Los links creados antes
 dejan de funcionar.
 
-1. Ejecuta la migración nueva, **una sola vez**. Borra los links guardados.
+1. Ejecuta estas dos migraciones, en este orden y **una sola vez**. Borran los
+links guardados.
 
     ```bash
     sqlite3 sharedlinks.db < databases/migrations/2026_12_30_17_30_00_recreate_sharedlinks_table.sql
+    sqlite3 sharedlinks.db < databases/migrations/2026_12_31_12_00_00_add_opened_at_to_sharedlinks_table.sql
     ```
 
 2. Mueve la llave publica:

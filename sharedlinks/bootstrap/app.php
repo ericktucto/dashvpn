@@ -64,4 +64,16 @@ $app->route()
         by: fn(ServerRequestInterface $request): string => (string) $request->getAttribute('app'),
     ));
 
+// Tiene su propio limite, para que preguntar no gaste el tope de links.
+$app->route()
+    ->post("/api/links/status", [LinkController::class, 'status'])
+    ->middleware(new SignatureMiddleware($app->getContainer()))
+    ->middleware(new RateLimit(
+        $storage,
+        'api-status',
+        max: 300,
+        perSeconds: 900,
+        by: fn(ServerRequestInterface $request): string => (string) $request->getAttribute('app'),
+    ));
+
 return $app;

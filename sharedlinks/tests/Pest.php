@@ -63,9 +63,17 @@ function signedHeaders(string $body, string $app = 'dashvpn', ?int $timestamp = 
 }
 
 // Envía el cuerpo tal cual a la API.
-function upload(string $body, array $headers): TestResponse
+function upload(string $body, array $headers, string $path = '/api/links'): TestResponse
 {
-    return send(new Request('POST', '/api/links', $headers, $body));
+    return send(new Request('POST', $path, $headers, $body));
+}
+
+// Pregunta si un link se abrió, como lo hace una aplicación.
+function status(mixed $slug, string $app = 'dashvpn'): TestResponse
+{
+    $body = json_encode(['slug' => $slug]);
+
+    return upload($body, signedHeaders($body, $app), '/api/links/status');
 }
 
 // Crea un link como lo hace una aplicación: firma los datos y los envía.

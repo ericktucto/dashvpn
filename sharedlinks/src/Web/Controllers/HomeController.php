@@ -33,8 +33,10 @@ final class HomeController
         Request $_request,
         array $args
     ): ResponseInterface {
-        return $this->findLink($args['slug']) === null
-            ? $this->twig->render('expirated')
+        $sharedLink = $this->findLink($args['slug']);
+
+        return $sharedLink === null || $sharedLink->isUsed()
+            ? $this->closed($sharedLink)
             : $this->twig->render('index');
     }
 
@@ -47,8 +49,9 @@ final class HomeController
         array $args,
     ): ResponseInterface {
         $sharedLink = $this->findLink($args['slug']);
-        if ($sharedLink === null) {
-            return $this->twig->render('expirated');
+        // Antes de mirar el código: el de un link usado esta borrado.
+        if ($sharedLink === null || $sharedLink->isUsed()) {
+            return $this->closed($sharedLink);
         }
 
         $body = [];
@@ -65,17 +68,28 @@ final class HomeController
             ])->withStatus(422);
         }
 
+        if (!$sharedLink->markOpened()) {
+            return $this->closed($sharedLink);
+        }
+
         // Solo lo que la pagina muestra: el código no llega a la plantilla.
         return $this->twig->render('sharedlink', [
             'name' => $sharedLink->name,
             'contents' => $sharedLink->contents,
             'qr' => $sharedLink->qr && strlen($sharedLink->contents) <= self::MAX_QR_BYTES,
+            'once' => $sharedLink->once,
         ]);
+    }
+
+    // La pagina de un link que ya no se puede abrir: vencido (null) o usado.
+    private function closed(?SharedLink $sharedLink): ResponseInterface
+    {
+        return $this->twig->render('expirated', ['used' => $sharedLink !== null]);
     }
 
     private function findLink(string $slug): ?SharedLink
     {
-        SharedLink::deleteExpired();
+        SharedLink::cleanExpired();
 
         /** @var SharedLink|null */
         return SharedLink::query()

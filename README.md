@@ -40,7 +40,9 @@ servidor y levantar la interfaz.
 ## Actualizar una instalación existente
 
 Para recibir los cambios del backend (incluido `wg-manager`, que hay que volver a
-instalar), sigue [Actualizar](backend/README.md#actualizar).
+instalar), sigue [Actualizar](backend/README.md#actualizar). Para los de
+`sharedlinks`, que puede necesitar una migración, sigue
+[su propia guia](sharedlinks/README.md#actualizar).
 
 Si vienes de una versión con todo en la raíz, sigue antes los pasos de abajo.
 

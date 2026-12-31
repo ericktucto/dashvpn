@@ -56,6 +56,7 @@ final class LinkController
                 ],
             ],
             'qr' => ['boolean'],
+            'once' => ['boolean'],
         ]);
 
         $now = Carbon::now();
@@ -67,11 +68,12 @@ final class LinkController
         $sharedLink->name = (string) $data['name'];
         $sharedLink->contents = (string) $data['contents'];
         $sharedLink->qr = ($data['qr'] ?? false) === true;
+        $sharedLink->once = ($data['once'] ?? false) === true;
         $sharedLink->otp = $this->generateOTP();
         $sharedLink->exp = $exp;
 
         try {
-            SharedLink::deleteExpired();
+            SharedLink::cleanExpired();
             $sharedLink->save();
         } catch (QueryException $e) {
             // El mensaje de QueryException lleva la consulta con sus datos (la clave
@@ -87,5 +89,45 @@ final class LinkController
                 'exp' => $exp->toIso8601String(),
             ],
         ], 201);
+    }
+
+    /**
+     * Dice a la aplicación que creó un link si alguien lo abrió. El slug va en el
+     * cuerpo porque la firma cubre el cuerpo, no la ruta.
+     *
+     * @psalm-suppress PossiblyUnusedMethod
+     */
+    public function status(
+        Request $request
+    ): ResponseInterface {
+        $data = $request->validate([
+            'slug' => [
+                'required',
+                [
+                    fn(string $_field, mixed $value): bool => is_string($value),
+                    'must be a text',
+                ],
+            ],
+        ]);
+
+        SharedLink::cleanExpired();
+
+        $sharedLink = SharedLink::query()
+            ->where('slug', (string) $data['slug'])
+            ->where('app', (string) $request->getAttribute('app'))
+            ->first();
+
+        // Un link de otra aplicación responde igual que uno que no existe.
+        if ($sharedLink === null) {
+            return Response::json(['message' => 'Not Found'], 404);
+        }
+
+        return Response::json([
+            'data' => [
+                'slug' => $sharedLink->slug,
+                'opened_at' => $sharedLink->opened_at?->format(DATE_ATOM),
+                'exp' => $sharedLink->exp->format(DATE_ATOM),
+            ],
+        ]);
     }
 }

@@ -169,40 +169,54 @@ it('ignora el slug que envía la aplicación', function () {
         ->and(database()->table('sharedlinks')->pluck('slug')->all())->toBe([$slug]);
 });
 
-it('borra los links vencidos al crear otro', function () {
+// Los slugs que todavía guardan algo que no debe quedarse: el nombre, el contenido o el código.
+function slugsWithData(): array
+{
+    return database()->table('sharedlinks')
+        ->where('name', '<>', '')->orWhere('contents', '<>', '')->orWhere('otp', '<>', '')
+        ->pluck('slug')->all();
+}
+
+it('borra los datos de los links vencidos al usar otro', function (Closure $use) {
     Carbon::setTestNow('2026-01-01 12:00:00');
-    $expired = share()->json('data.slug');
-    Carbon::setTestNow('2026-01-01 12:10:00');
-    $valid = share()->json('data.slug');
-
-    Carbon::setTestNow('2026-01-01 12:15:00');
-    $new = share()->json('data.slug');
-
-    expect(database()->table('sharedlinks')->pluck('slug')->all())
-        ->toEqualCanonicalizing([$valid, $new])
-        ->not->toContain($expired);
-});
-
-it('borra los links vencidos al abrir otro', function (Closure $visit) {
-    Carbon::setTestNow('2026-01-01 12:00:00');
-    share()->assertCreated();
+    $expired = share()->assertCreated()->json('data.slug');
     Carbon::setTestNow('2026-01-01 12:10:00');
     $valid = share()->assertCreated()->json('data');
 
-    Carbon::setTestNow('2026-01-01 12:15:00');
-    $visit($valid)->assertOk();
+    Carbon::setTestNow('2026-01-01 12:14:59');
+    $use($valid);
+    expect(slugsWithData())->toContain($expired);
 
-    expect(database()->table('sharedlinks')->pluck('slug')->all())->toBe([$valid['slug']]);
+    Carbon::setTestNow('2026-01-01 12:15:00');
+    $use($valid);
+    expect(slugsWithData())->toContain($valid['slug'])->not->toContain($expired);
 })->with([
-    'al ver el formulario' => [fn(array $link) => get("/{$link['slug']}")],
-    'al enviar el código' => [fn(array $link) => post("/{$link['slug']}", ['otp' => $link['otp']])],
+    'al crear otro' => [fn() => share()->assertCreated()],
+    'al ver el formulario' => [fn(array $link) => get("/{$link['slug']}")->assertOk()],
+    'al enviar el código' => [fn(array $link) => post("/{$link['slug']}", ['otp' => $link['otp']])->assertOk()],
+    'al preguntar si se abrió' => [fn(array $link) => status($link['slug'])->assertOk()],
 ]);
 
-it('borra un link vencido cuando alguien lo abre', function () {
+it('borra los datos de un link vencido cuando alguien lo abre', function () {
     Carbon::setTestNow('2026-01-01 12:00:00');
     $link = share()->assertCreated()->json('data');
 
     Carbon::setTestNow('2026-01-01 12:15:00');
     expect(get("/{$link['slug']}")->assertOk()->body())->toContain('Expirado')
-        ->and(database()->table('sharedlinks')->count())->toBe(0);
+        ->and(slugsWithData())->toBe([]);
+
+    // Con el código ya borrado, uno vacío no lo abre.
+    expect(post("/{$link['slug']}", ['otp' => ''])->assertOk()->body())->toContain('Expirado');
+});
+
+it('olvida un link un día después de vencer', function () {
+    Carbon::setTestNow('2026-01-01 12:00:00');
+    $slug = share()->assertCreated()->json('data.slug');
+
+    Carbon::setTestNow('2026-01-02 12:14:59');
+    status($slug)->assertOk();
+
+    Carbon::setTestNow('2026-01-02 12:15:00');
+    status($slug)->assertNotFound();
+    expect(database()->table('sharedlinks')->count())->toBe(0);
 });

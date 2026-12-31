@@ -29,5 +29,15 @@
         render()
     })
 
+    // Un doble clic en el botón enviaría el código dos veces, y un link de un solo uso
+    // mostraría la segunda respuesta: «Ya se usó».
+    let sent = false
+    document.getElementById('formotp').addEventListener('submit', (e) => {
+        if (sent) e.preventDefault()
+        sent = true
+    })
+    // Al volver atrás el navegador puede recuperar la página tal como estaba.
+    window.addEventListener('pageshow', () => { sent = false })
+
     render()
 })()
