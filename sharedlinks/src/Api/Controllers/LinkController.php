@@ -5,7 +5,9 @@ namespace App\Api\Controllers;
 use App\Models\SharedLink;
 use Carbon\Carbon;
 use Illuminate\Database\ConnectionResolverInterface;
+use Illuminate\Database\QueryException;
 use Psr\Http\Message\ResponseInterface;
+use RuntimeException;
 use Touch\Http\Request;
 use Touch\Http\Response;
 
@@ -57,9 +59,6 @@ final class LinkController
         ]);
 
         $now = Carbon::now();
-        // Los vencidos guardan claves privadas: no se quedan en la base.
-        SharedLink::query()->where('exp', '<=', $now->format('Y-m-d H:i:s'))->delete();
-
         $exp = $now->copy()->addMinutes(15);
 
         $sharedLink = new SharedLink();
@@ -70,7 +69,17 @@ final class LinkController
         $sharedLink->qr = ($data['qr'] ?? false) === true;
         $sharedLink->otp = $this->generateOTP();
         $sharedLink->exp = $exp;
-        $sharedLink->save();
+
+        try {
+            // Los vencidos guardan claves privadas: no se quedan en la base.
+            SharedLink::query()->where('exp', '<=', $now->format('Y-m-d H:i:s'))->delete();
+            $sharedLink->save();
+        } catch (QueryException $e) {
+            // El mensaje de QueryException lleva la consulta con sus datos (la clave
+            // privada y el código) y acabaría en el log. Se deja solo el error de PDO
+            // y no se encadena la original.
+            throw new RuntimeException('No se pudo guardar el link: ' . (string) $e->getPrevious()?->getMessage());
+        }
 
         return Response::json([
             'data' => [

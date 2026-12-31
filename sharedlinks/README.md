@@ -59,7 +59,8 @@ La llave privada nunca se copia aquí.
 cp config.example.yml config.yml
 ```
 
-- `env`: en el servidor debe ser `production`.
+- `env`: en el servidor debe ser `production`, como viene en el ejemplo. Con
+`local`, los errores internos se muestran al visitante.
 
 - `databases`: no cambies, el proyecto esta pensado para sqlite3. La ruta
 (`./sharedlinks.db`) es relativa a la carpeta de `config.yml`, y el archivo debe
@@ -310,6 +311,9 @@ composer test
 
 Usan `config.testing.yml`, con la base de datos en memoria y llaves que se generan
 al momento: no leen ni cambian `config.yml`, `sharedlinks.db` ni `var/`.
+
+Para probar en tu máquina, cambia `env` a `local` en `config.yml`: así ves el
+detalle de los errores.
 
 ```bash
 composer server   # http://localhost:8383
