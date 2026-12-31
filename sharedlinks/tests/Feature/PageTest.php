@@ -1,5 +1,7 @@
 <?php
 
+use function Touch\Testing\Pest\get;
+
 it('muestra el QR solo si la aplicación lo pide y cabe', function (array $data, bool $qr) {
     $html = openShared($data);
 
@@ -25,4 +27,31 @@ it('no deja que el contenido cierre el script', function () {
     expect($html)->not->toContain('</script><script>alert')->not->toContain('<!--<script>')
         ->and($matches[1])->not->toContain('<')->not->toContain('>')->not->toContain("'")->not->toContain('&')
         ->and(shownData($html)['contents'])->toBe($contents);
+});
+
+// Las páginas que ve el visitante de un link: el formulario, el archivo con QR y sin él y la de vencido.
+function visitorPages(): array
+{
+    $slug = share()->assertCreated()->json('data.slug');
+
+    return [
+        'formulario' => get("/{$slug}")->assertOk()->body(),
+        'archivo con QR' => openShared(['qr' => true]),
+        'archivo sin QR' => openShared([]),
+        'vencido' => get('/no-existe')->assertOk()->body(),
+    ];
+}
+
+it('pone título e idioma en las páginas', function () {
+    foreach (visitorPages() as $html) {
+        expect($html)->toContain('<title>Archivo compartido</title>')->toContain('<html lang="es">');
+    }
+});
+
+it('deja ampliar las páginas', function () {
+    $pages = visitorPages() + ['error' => get('/a/b', HTML)->assertNotFound()->body()];
+
+    foreach ($pages as $html) {
+        expect($html)->not->toContain('user-scalable')->not->toContain('maximum-scale');
+    }
 });
