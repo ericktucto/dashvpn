@@ -66,8 +66,6 @@ cp config.example.yml config.yml
 (`./sharedlinks.db`) es relativa a la carpeta de `config.yml`, y el archivo debe
 existir.
 
-- `cors`: no cambies.
-
 - `apps`: las aplicaciones que pueden crear links, cada una con la ruta de su
 llave publica. La de ejemplo (`dashvpn: ./keys/dashvpn.pem`) es la del paso 3. Las
 rutas relativas parten de la carpeta de `config.yml`. Mira

@@ -4,13 +4,6 @@ databases:
   sqlite:
     driver: sqlite
     path: ./sharedlinks.db
-cors:
-  origins: ['*']
-  methods: ['GET', 'POST', 'PUT', 'DELETE']
-  headers.allow: ["Authorization", "Content-Type", "X-Key"]
-  headers.expose: []
-  credentials: false
-  cache: 0
 # Aplicaciones que pueden crear links, con la ruta de su llave publica. Las rutas
 # relativas parten de la carpeta de este archivo.
 apps:
