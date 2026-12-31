@@ -279,7 +279,8 @@ no gasta intentos, y la API (`/api/links`) no tiene limite. Los envíos que
 llegan a la vez pueden pasar el máximo por algunos intentos.
 
 Los contadores se guardan en `var/rate-limit`. La carpeta la crea
-`dashvpn-links`: bastan los permisos del paso 6. Puedes borrarla para reiniciar los contadores:
+`dashvpn-links`: bastan los permisos del paso 6. Puedes borrarla para reiniciar
+los contadores:
 
 ```bash
 sudo rm -rf var/rate-limit
@@ -346,12 +347,13 @@ dejan de funcionar.
 ### Desde una versión que corre como `www-data`
 
 Antes esta aplicación usaba el mismo PHP-FPM que el backend. Despues de
-`git pull` y `composer install`, sigue estos pasos en orden: el sitio sigue
-funcionando hasta el paso 5, que hace el cambio.
+`git pull` y `composer install`, sigue estos pasos en orden. El sitio funciona
+durante los cuatro primeros; el paso 5 hace el cambio, y quien lo visite en ese
+instante puede ver un error.
 
 1. En `config.yml`, comprueba que `env` es `production`.
-2. Crea el usuario y el pool del [paso 5](#5-usuario-y-pool-de-php-fpm). El pool
-anterior sigue atendiendo.
+2. Crea el usuario y el pool del [paso 5](#5-usuario-y-pool-de-php-fpm), con su
+recarga de PHP-FPM. El pool anterior sigue atendiendo.
 3. Comprueba que el usuario nuevo puede leer la configuración y las llaves. Debe
 salir `bien`:
 
