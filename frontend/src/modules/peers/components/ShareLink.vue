@@ -42,10 +42,14 @@ async function handleLink(peer: Peer) {
     }
 }
 
-function handleCopy() {
-    navigator.clipboard.writeText(data.url).then(() => {
+async function handleCopy(text: string) {
+    try {
+        // Fuera de https y localhost, navigator.clipboard no existe.
+        await navigator.clipboard.writeText(text)
         toast.success('Copiado')
-    })
+    } catch {
+        toast.error('No se pudo copiar. Cópialo a mano.')
+    }
 }
 
 </script>
@@ -67,7 +71,8 @@ function handleCopy() {
                     <InputGroup>
                         <InputGroupInput v-model="data.url" readonly />
                         <InputGroupAddon align="inline-end">
-                            <InputGroupButton @click="handleCopy" variant="secondary" class="hover:cursor-pointer">
+                            <InputGroupButton @click="handleCopy(data.url)" :disabled="!data.url" variant="secondary"
+                                class="hover:cursor-pointer">
                                 Copiar
                             </InputGroupButton>
                         </InputGroupAddon>
@@ -78,7 +83,7 @@ function handleCopy() {
                 </div>
                 <DialogFooter>
                     <div class="grid w-full gap-4">
-                        <Button variant="outline" class="w-full">
+                        <Button variant="outline" class="w-full" :disabled="!data.url" @click="handleCopy(data.otp)">
                             Copiar OTP
                         </Button>
                         <DialogClose as-child>
