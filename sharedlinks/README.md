@@ -256,8 +256,9 @@ salir `System clock synchronized: yes`.
 ## Links vencidos
 
 Los links guardan claves privadas, asi que los vencidos se borran de la base de
-datos cada vez que se crea otro. Si no quieres depender de eso, añade con
-`crontab -e` esta linea, que los borra cada 15 minutos:
+datos cada vez que se crea o se abre cualquier link. Si nadie usa el sitio, el
+ultimo se queda guardado: para que no dependa de eso, añade con `crontab -e` esta
+linea, que los borra cada 15 minutos:
 
 ```
 */15 * * * * sqlite3 /var/www/dashvpn/sharedlinks/sharedlinks.db "DELETE FROM sharedlinks WHERE exp <= datetime('now')"

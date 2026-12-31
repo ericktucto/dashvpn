@@ -182,3 +182,27 @@ it('borra los links vencidos al crear otro', function () {
         ->toEqualCanonicalizing([$valid, $new])
         ->not->toContain($expired);
 });
+
+it('borra los links vencidos al abrir otro', function (Closure $visit) {
+    Carbon::setTestNow('2026-01-01 12:00:00');
+    share()->assertCreated();
+    Carbon::setTestNow('2026-01-01 12:10:00');
+    $valid = share()->assertCreated()->json('data');
+
+    Carbon::setTestNow('2026-01-01 12:15:00');
+    $visit($valid)->assertOk();
+
+    expect(database()->table('sharedlinks')->pluck('slug')->all())->toBe([$valid['slug']]);
+})->with([
+    'al ver el formulario' => [fn(array $link) => get("/{$link['slug']}")],
+    'al enviar el código' => [fn(array $link) => post("/{$link['slug']}", ['otp' => $link['otp']])],
+]);
+
+it('borra un link vencido cuando alguien lo abre', function () {
+    Carbon::setTestNow('2026-01-01 12:00:00');
+    $link = share()->assertCreated()->json('data');
+
+    Carbon::setTestNow('2026-01-01 12:15:00');
+    expect(get("/{$link['slug']}")->assertOk()->body())->toContain('Expirado')
+        ->and(database()->table('sharedlinks')->count())->toBe(0);
+});

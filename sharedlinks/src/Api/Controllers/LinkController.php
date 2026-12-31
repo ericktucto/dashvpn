@@ -71,8 +71,7 @@ final class LinkController
         $sharedLink->exp = $exp;
 
         try {
-            // Los vencidos guardan claves privadas: no se quedan en la base.
-            SharedLink::query()->where('exp', '<=', $now->format('Y-m-d H:i:s'))->delete();
+            SharedLink::deleteExpired();
             $sharedLink->save();
         } catch (QueryException $e) {
             // El mensaje de QueryException lleva la consulta con sus datos (la clave

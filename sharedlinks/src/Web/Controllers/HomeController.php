@@ -75,6 +75,8 @@ final class HomeController
 
     private function findLink(string $slug): ?SharedLink
     {
+        SharedLink::deleteExpired();
+
         /** @var SharedLink|null */
         return SharedLink::query()
             ->where('slug', $slug)

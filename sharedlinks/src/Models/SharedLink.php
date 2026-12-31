@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Carbon\Carbon;
 use DateTimeImmutable;
 use Illuminate\Database\Eloquent\Model;
 
@@ -24,5 +25,11 @@ final class SharedLink extends Model
     public $dateFormat = 'Y-m-d H:i:s';
     public $timestamps = false;
     public $dates = ['exp'];
+
+    // Los vencidos guardan claves privadas: no se quedan en la base.
+    public static function deleteExpired(): void
+    {
+        self::query()->where('exp', '<=', Carbon::now()->format('Y-m-d H:i:s'))->delete();
+    }
 }
 
