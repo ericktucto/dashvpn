@@ -2,6 +2,7 @@
 
 namespace App\Tests\Unit;
 
+use App\Services\ServerLocalManage;
 use App\Tests\Support\BackendTestCase;
 use App\Tests\Support\FakeServerManage;
 use PHPUnit\Framework\Attributes\TestWith;
@@ -68,6 +69,40 @@ class FailureTest extends BackendTestCase
         foreach ($secrets as $secret) {
             $this->assertStringNotContainsString($secret, $log . json_encode($response));
         }
+    }
+
+    #[TestWith(['fail-generate-keys'])]
+    #[TestWith(['fail-get-keys'])]
+    public function test_a_failed_command_counts_even_if_the_keys_can_be_read(string $failure): void
+    {
+        $this->useWgManager();
+        $this->ok('DELETE', '/peers/uno');
+        $this->app->database->connection()->table('server')->delete();
+        touch("{$this->root}/{$failure}");
+        // `get-keys` falla despues de imprimirlas.
+        $this->script('wg-manager', "[ \"\$1\" != get-keys ] || cat '{$this->root}/keys'\n"
+            . "[ ! -e '{$this->root}/fail-'\"\$1\" ] || exit 1\n"
+            . "[ \"\$1\" != get-keys ] || exit 0\n"
+            . "[ \"\$1\" != reload ] || rm \"\$2/wg0.conf\"");
+
+        [$status] = $this->app->request('POST', '/server', self::SERVER);
+
+        $this->assertSame(500, $status);
+        $this->assertSame(0, $this->app->database->connection()->table('server')->count());
+    }
+
+    public function test_a_config_that_cannot_be_written_is_a_failure(): void
+    {
+        foreach (['pub' => 'publicKey', 'key' => 'privateKey'] as $extension => $name) {
+            file_put_contents("{$this->data}/wg0.{$extension}", FakeServerManage::KEYS[$name]);
+        }
+        $this->app->manager = new ServerLocalManage($this->app->container());
+        mkdir("{$this->data}/wg0.conf");
+
+        [$status] = $this->app->request('POST', '/peers', ['name' => 'dos', 'allowedIps' => []]);
+
+        $this->assertSame(500, $status);
+        $this->assertSame(['uno' => '10.20.0.2'], $this->peers());
     }
 
     public function test_wg_manager_applies_changes(): void

@@ -3,7 +3,6 @@
 namespace App\Services;
 
 use App\Builders\ServerConfig;
-use App\Domain\Wireguard\Ip;
 use App\Domain\Wireguard\Server;
 use App\Domain\Wireguard\WireguardException;
 use App\Helper;
@@ -34,39 +33,6 @@ final class ServerWGManage implements ServerManageInterface
         }
 
         return $value;
-    }
-
-    #[Override]
-    public function createServer(
-        Ip $ip,
-        int $listenPort,
-        Ip $address,
-        Ip $dns,
-        array $postUp,
-        array $postDown,
-        string $interface,
-    ): Server {
-        $server = new Server(
-            $address->getValue(),
-            $ip->getValue(),
-            $listenPort,
-            $dns->getValue(),
-            $postUp,
-            $postDown,
-            $interface,
-        );
-
-        $keys = $this->generateKeys();
-
-        $server->setKeys(
-            $keys['publicKey'],
-            $keys['privateKey'],
-            $keys['presharedKey'],
-        );
-
-        $this->reloadFileConfig($server, []);
-
-        return $server;
     }
 
     #[Override]

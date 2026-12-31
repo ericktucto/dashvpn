@@ -67,18 +67,98 @@ class WireguardWrapper implements PeerManageInterface
         return $server;
     }
 
-    public function createServer(AppServer $server): Server
+    /**
+     * Guardar el servidor conserva las llaves y los peers, con los datos nuevos.
+     *
+     * @param string|null $previousAddress la IP que tenia, o null si es nuevo
+     */
+    public function createServer(AppServer $row, ?string $previousAddress): Server
     {
-        array_map(fn(Peer $peer) => $this->removeFileOfPeer($peer), $this->getPeers());
-        return $this->manager->createServer(
-            new Ip($server->ip),
-            $server->listenPort,
-            new Ip($server->address),
-            new Ip($server->dns),
-            $server->getPostUpArray(),
-            $server->getPostDownArray(),
-            $server->interface,
+        $server = new Server(
+            $row->address,
+            $row->ip,
+            $row->listenPort,
+            $row->dns,
+            $row->getPostUpArray(),
+            $row->getPostDownArray(),
+            $row->interface,
         );
+
+        $peers = $this->getPeers();
+        if ($previousAddress !== null) {
+            $peers = $this->movePeers($peers, $previousAddress, $server);
+        }
+
+        $keys = $this->keysToSave($previousAddress === null, $peers);
+        $server->setKeys($keys['publicKey'], $keys['privateKey'], $keys['presharedKey']);
+
+        $this->apply($server, $peers, $peers);
+
+        return $server;
+    }
+
+    /**
+     * Las llaves solo se generan si no hay ninguna que conservar: con peers, unas
+     * nuevas los dejarian sin conexión.
+     *
+     * @param list<Peer> $peers
+     * @return array{
+     *  publicKey: string,
+     *  privateKey: string,
+     *  presharedKey: string
+     * }
+     */
+    protected function keysToSave(bool $isNew, array $peers): array
+    {
+        if ($isNew && !$peers) {
+            return $this->manager->generateKeys();
+        }
+
+        try {
+            return $this->manager->getServerKeys();
+        } catch (WireguardException $e) {
+            if ($peers) {
+                throw $e;
+            }
+            // Un primer intento que quedo a medias.
+            return $this->manager->generateKeys();
+        }
+    }
+
+    /**
+     * Si cambia la red, cada peer conserva su último número.
+     *
+     * @param list<Peer> $peers
+     * @return list<Peer>
+     */
+    protected function movePeers(array $peers, string $previousAddress, Server $server): array
+    {
+        if ($previousAddress === $server->getAddress()) {
+            return $peers;
+        }
+        $sameNetwork = (new Server($previousAddress, ''))->getNet() === $server->getNet();
+
+        $moved = [];
+        $taken = [];
+        foreach ($peers as $peer) {
+            $address = $peer->getAddress();
+            if (!$sameNetwork && filter_var($address, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4) !== false) {
+                $address = $server->hostAddress((int) substr((string) strrchr($address, '.'), 1));
+            }
+            if ($address === $server->getAddress()) {
+                throw new DataException(
+                    "El peer {$peer->getName()} quedaria con la IP del servidor. Cambia antes la suya.",
+                );
+            }
+            // Solo pasa con IP que ya estaban mal, de otra red.
+            if (($taken[$address] ?? $peer->getAddress()) !== $peer->getAddress()) {
+                throw new DataException("Dos peers quedarian con la IP {$address}. Cambia antes la de uno.");
+            }
+            $taken[$address] = $peer->getAddress();
+            $moved[] = $peer->withAddress($address);
+        }
+
+        return $moved;
     }
 
     public function getConfigPeer(string $slug): string|false

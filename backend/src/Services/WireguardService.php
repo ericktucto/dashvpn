@@ -62,6 +62,7 @@ final class WireguardService
         ): Server {
             /** @var AppServer */
             $server = AppServer::query()->firstOrNew();
+            $previousAddress = $server->exists ? $server->address : null;
             $server->ip = $ip->getValue();
             $server->listenPort = $listenPort;
             $server->address = $address->getValue();
@@ -69,9 +70,13 @@ final class WireguardService
             $server->interface = $interface;
             $server->postUp = join('; ', $postUp);
             $server->postDown = join('; ', $postDown);
-            $server->save();
 
-            return $this->wrapper->createServer($server);
+            // Si WireGuard falla, la fila vuelve a como estaba.
+            return $server->getConnection()->transaction(function () use ($server, $previousAddress): Server {
+                $server->save();
+
+                return $this->wrapper->createServer($server, $previousAddress);
+            });
         });
     }
 

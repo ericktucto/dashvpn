@@ -34,6 +34,14 @@ final class Peer implements KeyAwareInterface, VPNAddressInterface
         return join(', ', $result);
     }
 
+    public function withAddress(string $address): self
+    {
+        $peer = clone $this;
+        $peer->address = $address;
+
+        return $peer;
+    }
+
     public function getName(): string
     {
         return $this->name;

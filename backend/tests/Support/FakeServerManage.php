@@ -3,7 +3,6 @@
 namespace App\Tests\Support;
 
 use App\Builders\ServerConfig;
-use App\Domain\Wireguard\Ip;
 use App\Domain\Wireguard\Server;
 use App\Domain\Wireguard\WireguardException;
 use App\Services\ServerManageInterface;
@@ -20,44 +19,32 @@ final class FakeServerManage implements ServerManageInterface
 
     public bool $failReload = false;
 
+    /** No se pueden leer las llaves hasta que se generen otra vez. */
+    public bool $failKeys = false;
+
+    /** Las siguientes que se generen son distintas. */
+    public bool $newKeys = false;
+
+    public int $generated = 0;
+
     /** La ultima configuración aplicada. */
     public string $applied = '';
 
     #[Override]
-    public function createServer(
-        Ip $ip,
-        int $listenPort,
-        Ip $address,
-        Ip $dns,
-        array $postUp,
-        array $postDown,
-        string $interface,
-    ): Server {
-        $server = new Server(
-            $address->getValue(),
-            $ip->getValue(),
-            $listenPort,
-            $dns->getValue(),
-            $postUp,
-            $postDown,
-            $interface,
-        );
-        $keys = $this->generateKeys();
-        $server->setKeys($keys['publicKey'], $keys['privateKey'], $keys['presharedKey']);
-        $this->reloadFileConfig($server, []);
-
-        return $server;
-    }
-
-    #[Override]
     public function generateKeys(): array
     {
-        return self::KEYS;
+        $this->generated++;
+        $this->failKeys = false;
+
+        return $this->newKeys ? array_map('strrev', self::KEYS) : self::KEYS;
     }
 
     #[Override]
     public function getServerKeys(): array
     {
+        if ($this->failKeys) {
+            throw new WireguardException('no se pueden leer las llaves');
+        }
         return self::KEYS;
     }
 

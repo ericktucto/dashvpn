@@ -102,6 +102,17 @@ class PeerTest extends BackendTestCase
         $this->assertSame('10.20.0.4', $this->createPeer('dos')['address']);
     }
 
+    public function test_no_peer_takes_the_server_address_wherever_it_is(): void
+    {
+        $this->saveServer(['address' => '10.20.0.3']);
+        $this->createPeer('uno');
+
+        [$status] = $this->updatePeer('uno', 'uno', '10.20.0.3');
+
+        $this->assertSame(422, $status);
+        $this->assertSame('10.20.0.4', $this->createPeer('dos')['address']);
+    }
+
     public function test_says_when_the_network_is_full(): void
     {
         for ($number = 2; $number <= 254; $number++) {
@@ -123,6 +134,7 @@ class PeerTest extends BackendTestCase
         $this->legacyPeer('cuatro', 'fd00::1');
 
         $this->assertCount(4, $this->peers());
+        $this->saveServer();
         $this->ok('DELETE', '/peers/cuatro');
         [$status] = $this->updatePeer('tres', 'tres', '10.20.0.9');
 
