@@ -136,7 +136,8 @@ class WireguardWrapper implements PeerManageInterface
         if ($previousAddress === $server->getAddress()) {
             return $peers;
         }
-        $sameNetwork = (new Server($previousAddress, ''))->getNet() === $server->getNet();
+        $previousNet = (new Server($previousAddress, ''))->getNet();
+        $sameNetwork = $previousNet === $server->getNet();
 
         $moved = [];
         $taken = [];
@@ -155,7 +156,7 @@ class WireguardWrapper implements PeerManageInterface
                 throw new DataException("Dos peers quedarian con la IP {$address}. Cambia antes la de uno.");
             }
             $taken[$address] = $peer->getAddress();
-            $moved[] = $peer->withAddress($address);
+            $moved[] = $peer->withAddress($address)->withNetwork($previousNet, $server->getNet());
         }
 
         return $moved;

@@ -45,6 +45,24 @@ class ServerTest extends BackendTestCase
         $this->assertStringNotContainsString('10.20.0.', $this->wireguard->applied);
     }
 
+    public function test_a_new_network_changes_the_routes_to_the_vpn(): void
+    {
+        $this->saveServer();
+        $this->createPeer('uno');
+        $this->ok('PUT', '/peers/uno', [
+            'name' => 'uno',
+            'address' => '10.20.0.2',
+            'allowedIps' => ['10.20.0.0/24', '10.20.0.1/32', '10.20.0.1', '10.20.0.0/16', '110.20.0.0/24', '::/0'],
+        ]);
+
+        $this->saveServer(['address' => '10.30.0.1']);
+
+        $this->assertSame(
+            ['10.30.0.0/24', '10.30.0.1/32', '10.30.0.1', '10.20.0.0/16', '110.20.0.0/24', '::/0'],
+            $this->ok('GET', '/peers')[0]['allowed_ips'],
+        );
+    }
+
     #[TestWith(['10.30.0.2'])]
     #[TestWith(['10.20.0.2'])]
     public function test_a_server_address_used_by_a_peer_changes_nothing(string $address): void

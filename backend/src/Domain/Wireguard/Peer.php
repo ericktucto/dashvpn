@@ -42,6 +42,26 @@ final class Peer implements KeyAwareInterface, VPNAddressInterface
         return $peer;
     }
 
+    /**
+     * Cambia en sus redes permitidas la de la VPN, entera o en parte: con la
+     * anterior, un peer que solo enruta esa red no llegaria al servidor.
+     */
+    public function withNetwork(string $previousNet, string $net): self
+    {
+        $previous = preg_quote(substr($previousNet, 0, -1), '#');
+        $peer = clone $this;
+        $peer->allowedIps = array_map(
+            fn(string $range) => (string) preg_replace(
+                "#^\\s*{$previous}(?=[0-9]+(/(2[4-9]|3[0-2]))?\\s*$)#",
+                substr($net, 0, -1),
+                $range,
+            ),
+            $this->allowedIps,
+        );
+
+        return $peer;
+    }
+
     public function getName(): string
     {
         return $this->name;

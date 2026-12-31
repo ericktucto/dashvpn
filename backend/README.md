@@ -213,8 +213,9 @@ reglas viejas, fallaria y dejaria reglas de `iptables` huerfanas.
 
 Si cambias el endpoint, el puerto, el DNS o la red, **vuelve a entregar** la
 configuración a cada peer: la que ya tiene no cambia sola. Al cambiar la red (por
-ejemplo de `10.20.0.x` a `10.30.0.x`) cada peer conserva su último número; si
-alguno queda con la IP del servidor, no se guarda nada hasta que le cambies la IP.
+ejemplo de `10.20.0.x` a `10.30.0.x`) cada peer conserva su último número, y la
+red de la VPN cambia tambien en sus IP permitidas; si alguno queda con la IP del
+servidor, no se guarda nada hasta que le cambies la IP.
 
 ### Conectar un peer
 
