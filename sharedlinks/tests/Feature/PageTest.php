@@ -1,6 +1,7 @@
 <?php
 
 use function Touch\Testing\Pest\get;
+use function Touch\Testing\Pest\post;
 
 it('muestra el QR solo si la aplicación lo pide y cabe', function (array $data, bool $qr) {
     $html = openShared($data);
@@ -54,4 +55,14 @@ it('deja ampliar las páginas', function () {
     foreach ($pages as $html) {
         expect($html)->not->toContain('user-scalable')->not->toContain('maximum-scale');
     }
+});
+
+it('pone el foco en la casilla del código', function () {
+    $link = share()->assertCreated()->json('data');
+    $autofocus = '/<input[^>]*id="inputcode"[^>]*\sautofocus[\s>]/';
+
+    expect(get("/{$link['slug']}")->assertOk()->body())->toMatch($autofocus)
+        ->and(post("/{$link['slug']}", ['otp' => wrongOtp($link['otp'])])->assertUnprocessable()->body())
+        ->toContain('Código inválido')
+        ->toMatch($autofocus);
 });

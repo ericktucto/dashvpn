@@ -51,6 +51,7 @@ body {
     width: 1px;
     height: 1px;
     pointer-events: none;
+    font-size: 16px;
 }
 #showcode {
     display: grid;
