@@ -50,8 +50,18 @@ $app->route()
         by: fn(ServerRequestInterface $request): string => $request->getUri()->getPath(),
     ));
 
+// El limite va despues de la firma: sin una firma valida no se gasta el tope de
+// ninguna aplicación ni se crean contadores. Como un link dura 15 minutos, cada
+// aplicación tiene como mucho unos 200 vivos.
 $app->route()
     ->post("/api/links", [LinkController::class, 'store'])
-    ->middleware(new SignatureMiddleware($app->getContainer()));
+    ->middleware(new SignatureMiddleware($app->getContainer()))
+    ->middleware(new RateLimit(
+        $storage,
+        'api-app',
+        max: 100,
+        perSeconds: 900,
+        by: fn(ServerRequestInterface $request): string => (string) $request->getAttribute('app'),
+    ));
 
 return $app;
