@@ -51,15 +51,26 @@ function generate_keys() {
 function reload() {
     umask 077
 
-    # Se escribe en un temporal: si la lectura falla, la configuración no cambia.
-    TMP_CONF="$(mktemp "${WG_DIR}/.${WG_INTERFACE}.conf.XXXXXX")"
-    trap 'rm -f -- "$TMP_CONF"' EXIT
-    as_caller cat -- "${PREFIX_DIR}/${WG_INTERFACE}.conf" > "$TMP_CONF"
-    mv -f -- "$TMP_CONF" "${WG_DIR}/${WG_INTERFACE}.conf"
-    as_caller rm -- "${PREFIX_DIR}/${WG_INTERFACE}.conf"
+    # Se trabaja en una carpeta temporal: si algo falla, la configuración no cambia.
+    TMP_DIR="$(mktemp -d "${WG_DIR}/.${WG_INTERFACE}.reload.XXXXXX")"
+    trap 'rm -rf -- "$TMP_DIR"' EXIT
 
-    wg syncconf "${WG_INTERFACE}" <(wg-quick strip "${WG_INTERFACE}")
-    echo "reloaded=true"
+    # `wg-quick strip` acepta una ruta si el archivo se llama como la interfaz.
+    local conf="${TMP_DIR}/${WG_INTERFACE}.conf" reloaded=false
+    as_caller cat -- "${PREFIX_DIR}/${WG_INTERFACE}.conf" > "$conf"
+    wg-quick strip "$conf" > "${TMP_DIR}/stripped"
+
+    # Con la interfaz apagada solo se guarda: se aplica al levantarla.
+    if [[ -e "/sys/class/net/${WG_INTERFACE}" ]]; then
+        wg syncconf "${WG_INTERFACE}" "${TMP_DIR}/stripped"
+        reloaded=true
+    fi
+
+    mv -f -- "$conf" "${WG_DIR}/${WG_INTERFACE}.conf"
+    # El cambio ya está hecho: que no se pueda borrar la copia no es un fallo.
+    as_caller rm -f -- "${PREFIX_DIR}/${WG_INTERFACE}.conf" || true
+
+    echo "reloaded=${reloaded}"
 }
 
 function get_config() {
