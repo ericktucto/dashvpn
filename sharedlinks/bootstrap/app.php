@@ -4,6 +4,7 @@ require_once dirname(__DIR__) . '/vendor/autoload.php';
 
 use App\Api\Controllers\LinkController;
 use App\Api\Middlewares\SignatureMiddleware;
+use App\Services\PrunedRateLimitStorage;
 use App\Web\Controllers\HomeController;
 use App\Web\Middlewares\SecurityHeadersMiddleware;
 use Psr\Http\Message\ServerRequestInterface;
@@ -31,11 +32,13 @@ $app->route()->get("/{slug}", [HomeController::class, 'index']);
 // Limita los intentos del codigo de 6 digitos durante los 15 minutos que dura un link.
 // El limite por IP va primero, para que una sola IP no agote el limite del link.
 // En las pruebas los contadores quedan en memoria, para que no pasen de una prueba a otra.
-$storage = new CacheRateLimitStorage(
-    $config === 'config.testing.yml'
-        ? new ArrayAdapter()
-        : new FilesystemAdapter('rate', directory: dirname(__DIR__) . '/var/rate-limit')
-);
+// En disco, los caducados se borran cada 15 minutos.
+if ($config === 'config.testing.yml') {
+    $storage = new CacheRateLimitStorage(new ArrayAdapter());
+} else {
+    $pool = new FilesystemAdapter('rate', directory: dirname(__DIR__) . '/var/rate-limit');
+    $storage = new PrunedRateLimitStorage(new CacheRateLimitStorage($pool), $pool);
+}
 $app->route()
     ->post("/{slug}", [HomeController::class, 'peer'])
     ->middleware(new RateLimit($storage, 'otp-ip', max: 10, perSeconds: 900))
