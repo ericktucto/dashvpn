@@ -24,6 +24,11 @@ pnpm run build
 En `.env`, `VITE_API_URL` es la url del backend **vista desde tu navegador**, sin
 `/` final. Queda fijada al compilar: si la cambias, vuelve a compilar.
 
+- Si `VITE_API_URL` no está definida, `pnpm run build` y `pnpm run dev` se
+  detienen: ejecuta `cp .env.example .env` y pon tu url.
+- Definida pero vacía (`VITE_API_URL=`), el panel llama a su mismo origen: úsalo
+  si el mismo nginx sirve el panel y envía `/api/` al backend.
+
 Si pnpm se detiene con `ERR_PNPM_IGNORED_BUILDS` (`vue-demi`), compila asi:
 
 ```bash
