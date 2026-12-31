@@ -4,6 +4,7 @@ import ServerNewForm from '../components/ServerNewForm.vue';
 import { getRecommended } from '../services/fetch';
 import { onMounted, ref } from 'vue';
 import { str2Ip } from '@/lib/ip';
+import { toastError } from '@/lib/errors';
 
 const form = ref<InstanceType<typeof ServerNewForm> | null>(null)
 
@@ -21,7 +22,7 @@ onMounted(() => {
                 'interface': data['interface'],
             })
         }
-    })
+    }).catch(toastError)
 })
 
 </script>

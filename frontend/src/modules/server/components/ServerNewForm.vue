@@ -12,8 +12,8 @@ import {
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { isAxiosError } from 'axios'
 import { toast } from 'vue-sonner'
+import { toastError } from '@/lib/errors'
 import IPInput from '@/components/shared/IPInput.vue'
 import type Ip from '@/types/ip'
 import { getInterfaces, postServer } from '../services/fetch'
@@ -25,6 +25,9 @@ import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select'
 const router = useRouter()
 
 const interfaces = ref<string[]>([])
+
+// Sin los datos cargados el formulario tiene ceros: guardarlo estropearia el servidor.
+const loaded = ref(false)
 
 const selectedInterface = ref('')
 
@@ -59,11 +62,7 @@ async function handleSubmit() {
         toast.success('Server created')
         router.push('/server')
     } catch (error) {
-        if (isAxiosError(error) && error.response) {
-            toast.error(error.response.data.message)
-        } else {
-            console.log(error)
-        }
+        toastError(error)
     }
 }
 const ip: Ref<Ip> = ref({
@@ -91,6 +90,7 @@ function setConfig(data: ConfigData) {
     post_up.value = data.post_up
     post_down.value = data.post_down
     selectedInterface.value = data['interface']
+    loaded.value = true
 }
 
 defineExpose({
@@ -98,7 +98,7 @@ defineExpose({
 })
 
 onMounted(() => {
-    getInterfaces().then(res => interfaces.value = res.data.data)
+    getInterfaces().then(res => interfaces.value = res.data.data).catch(toastError)
 })
 
 </script>
@@ -150,7 +150,7 @@ onMounted(() => {
             </form>
         </CardContent>
         <CardFooter class="flex flex-col gap-2">
-            <Button class="w-full" form="loginform">
+            <Button class="w-full" form="loginform" :disabled="!loaded">
                 Guardar
             </Button>
         </CardFooter>

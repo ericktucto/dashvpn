@@ -11,8 +11,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { login } from '@/modules/auth/services/fetch'
 import { useRouter } from 'vue-router'
-import { isAxiosError } from 'axios'
-import { toast } from 'vue-sonner'
+import { toastError } from '@/lib/errors'
 
 const router = useRouter()
 const username = ref('')
@@ -24,11 +23,7 @@ async function handleSubmit() {
         localStorage.setItem('token', response.data.data);
         router.push({ name: 'peers@index' })
     } catch (error) {
-        if (isAxiosError(error) && error.response) {
-            toast.error(error.response.data.message)
-        } else {
-            console.log(error)
-        }
+        toastError(error)
     }
 }
 

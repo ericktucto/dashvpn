@@ -4,6 +4,12 @@ import ServerNewForm from '../components/ServerNewForm.vue';
 import { onMounted, ref } from 'vue';
 import { getServer } from '../services/fetch';
 import { str2Ip } from '@/lib/ip';
+import { toastError } from '@/lib/errors';
+import { isAxiosError } from 'axios';
+import type { AxiosErrorResponse } from '@/types/api';
+import { useRouter } from 'vue-router';
+
+const router = useRouter()
 
 const form = ref<InstanceType<typeof ServerNewForm> | null>(null)
 
@@ -20,6 +26,12 @@ onMounted(() => {
                 post_down: data.post_down,
                 'interface': data['interface'],
             })
+        }
+    }).catch((error) => {
+        if (isAxiosError<AxiosErrorResponse>(error) && error.response?.data?.message === 'Server not found') {
+            router.push('/server/new')
+        } else {
+            toastError(error)
         }
     })
 })
