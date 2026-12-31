@@ -14,7 +14,7 @@ import { LinkIcon } from 'lucide-vue-next';
 import { getLink, type Peer } from '../services/fetch';
 import { reactive } from 'vue';
 import { toast } from 'vue-sonner';
-import { isAxiosError } from 'axios';
+import { toastError } from '@/lib/errors';
 import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from '@/components/ui/input-group';
 
 defineProps<{
@@ -31,16 +31,14 @@ const data = reactive({
 })
 
 async function handleLink(peer: Peer) {
+    data.url = ''
+    data.otp = ''
     try {
         const response = await getLink(peer.slug)
         data.url = response.data.data.url
         data.otp = response.data.data.otp
     } catch (error) {
-        if (isAxiosError(error) && error.response) {
-            toast.error(error.response.data.message)
-        } else {
-            console.log(error)
-        }
+        toastError(error)
     }
 }
 

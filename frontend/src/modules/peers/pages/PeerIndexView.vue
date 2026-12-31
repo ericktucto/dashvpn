@@ -9,8 +9,8 @@ import {
 } from '@/components/ui/table'
 import ContainerCenter from '@/layouts/ContainerCenter.vue';
 import { onMounted, ref } from 'vue';
-import { deletePeer, getPeers, type Peer } from '../services/fetch';
-import { toast } from 'vue-sonner';
+import { getPeers, type Peer } from '../services/fetch';
+import { toastError } from '@/lib/errors';
 import RowSave from '../components/RowSave.vue';
 import { isAxiosError } from 'axios';
 import RowPeerMobile from '../components/RowPeerMobile.vue';
@@ -35,16 +35,15 @@ async function boot() {
         }
         await getServer()
             .catch((error) => {
-                if (isAxiosError<AxiosErrorResponse>(error) && error.response) {
-                    const { message } = error.response.data
-                    if ('Server not found' === message) {
-                        router.push('/server/new')
-                    }
+                if (isAxiosError<AxiosErrorResponse>(error) && error.response?.data?.message === 'Server not found') {
+                    router.push('/server/new')
                 } else {
-                    console.error(error)
+                    toastError(error)
                 }
             })
         peers.value = res.data.data
+    } catch (error) {
+        toastError(error)
     } finally {
         bootting.value = false
     }
@@ -55,11 +54,8 @@ onMounted(() => boot())
 async function handleUpdate(peer: Peer, index: number) {
     peers.value[index] = peer
 }
-function handleDelete(peer: Peer, index: number) {
-    deletePeer(peer.slug).then(res => {
-        toast.info(res.data.message)
-        peers.value.splice(index, 1)
-    })
+function handleDelete(peer: Peer) {
+    peers.value = peers.value.filter(({ slug }) => slug !== peer.slug)
 }
 function handleSave(peer: Peer) {
     peers.value.push(peer)
@@ -69,7 +65,7 @@ function handleSave(peer: Peer) {
 <template>
     <div class="w-screen mt-[69px] p-8 grid md:hidden gap-4 mb-16">
         <RowPeerMobile v-for="(peer, index) in peers" :key="`${peer.slug}-rowpeermobile`" :peer="peer"
-            @delete="handleDelete(peer, index)" @update="handleUpdate(peer, $event)" />
+            @delete="handleDelete(peer)" @updated="handleUpdate($event, index)" />
         <DialogSave @save="handleSave" />
     </div>
     <ContainerCenter class="hidden md:grid">
@@ -89,7 +85,7 @@ function handleSave(peer: Peer) {
                 </TableHeader>
                 <TableBody>
                     <TableRowPeer v-for="(peer, index) in peers" :key="`${peer.slug}-rowpeer`" :peer="peer"
-                        @delete="handleDelete(peer, index)" @updated="handleUpdate($event, index)" />
+                        @delete="handleDelete(peer)" @updated="handleUpdate($event, index)" />
                 </TableBody>
                 <TableFooter>
                     <RowSave @save="handleSave" />

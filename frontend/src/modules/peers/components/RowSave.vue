@@ -5,8 +5,7 @@ import { TableCell, TableRow } from '@/components/ui/table';
 import { BanIcon, PlusIcon, SaveIcon } from 'lucide-vue-next';
 import { computed, ref } from 'vue';
 import { getNextAddress, postPeer, type Peer } from '../services/fetch';
-import { isAxiosError } from 'axios';
-import { toast } from 'vue-sonner';
+import { toastError } from '@/lib/errors';
 import { useCrudStore } from '../stores/crud';
 import { v4 as uuidv4 } from 'uuid';
 import AllowedIpButton from './AllowedIpButton.vue';
@@ -37,19 +36,13 @@ function handleShow() {
     crudStore.addProcess('adding', uuid)
     getNextAddress().then((res) => {
         nextIp.value = res.data.data.address
-    })
+    }).catch(toastError)
 }
 function handleSave(name: string, allowedIps: Array<string>) {
     postPeer(name, allowedIps).then(async (res) => {
         handleShow()
         emit('save', res.data.data)
-    }).catch(error => {
-        if (isAxiosError(error) && error.response) {
-            toast.error(error.response.data.message)
-        } else {
-            console.log(error)
-        }
-    })
+    }).catch(toastError)
 }
 </script>
 <template>

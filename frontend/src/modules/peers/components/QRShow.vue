@@ -11,6 +11,7 @@ import { QrCodeIcon } from 'lucide-vue-next';
 import { getConfigPeer, type Peer } from '../services/fetch';
 import QRCode from 'qrcode'
 import { ref } from 'vue';
+import { toastError } from '@/lib/errors';
 
 defineProps<{
     peer: Peer
@@ -25,7 +26,7 @@ const dataUrl = ref('')
 function handleClick(slug: string) {
     getConfigPeer(slug).then(async (res) => {
         dataUrl.value = await QRCode.toDataURL(res.data)
-    })
+    }).catch(toastError)
 }
 
 </script>

@@ -15,6 +15,7 @@ import { deletePeer, type Peer } from '../services/fetch';
 import { computed, ref } from 'vue';
 import { toast } from 'vue-sonner';
 import { useCrudStore } from '../stores/crud';
+import { toastError } from '@/lib/errors';
 
 const crudStore = useCrudStore()
 
@@ -32,7 +33,7 @@ function handleDelete(peer: Peer) {
     deletePeer(peer.slug).then(res => {
         toast.info(res.data.message)
         emit('deleted', peer)
-    })
+    }).catch(toastError)
 }
 
 const disabled = computed(() => {

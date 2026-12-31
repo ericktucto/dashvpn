@@ -14,8 +14,7 @@ import { ref } from 'vue';
 import { getNextAddress, postPeer, type Peer } from '../services/fetch';
 import { PlusIcon } from 'lucide-vue-next';
 import { Label } from '@/components/ui/label';
-import { isAxiosError } from 'axios';
-import { toast } from 'vue-sonner';
+import { toastError } from '@/lib/errors';
 import AllowedIpButton from './AllowedIpButton.vue';
 
 const name = ref('')
@@ -32,19 +31,13 @@ function handleOpen() {
     allowedIps.value = ['0.0.0.0/0', '::/0']
     getNextAddress().then((res) => {
         nextIp.value = res.data.data.address
-    })
+    }).catch(toastError)
 }
 function handleSave(name: string, allowedIps: string[], close: () => void) {
     postPeer(name, allowedIps).then(res => {
         emit('save', res.data.data)
         close()
-    }).catch(error => {
-        if (isAxiosError(error) && error.response) {
-            toast.error(error.response.data.message)
-        } else {
-            console.log(error)
-        }
-    })
+    }).catch(toastError)
 }
 </script>
 <template>
