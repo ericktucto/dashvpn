@@ -193,13 +193,16 @@ sudo wg show
 ```
 
 A partir de ahi los cambios de peers se aplican solos y la interfaz arranca con
-el sistema.
+el sistema. Con la interfaz apagada los cambios solo se guardan, y se aplican al
+levantarla.
+
+Si WireGuard no acepta un cambio, el panel lo dice, nada se modifica y la causa
+sale en `/var/log/nginx/error.log`.
 
 ### Cambiar los datos del servidor
 
-> Ojo: guardar de nuevo la pantalla **Server** borra todos los peers.
-
-Hazlo en este orden:
+Guardar de nuevo la pantalla **Server** conserva los peers y las llaves. Hazlo
+en este orden:
 
 1. `sudo systemctl stop wg-quick@wg0`
 2. Guarda los cambios en la pantalla **Server**.
@@ -208,6 +211,11 @@ Hazlo en este orden:
 No uses `restart` despues de guardar: ejecutaria el `PostDown` nuevo contra las
 reglas viejas, fallaria y dejaria reglas de `iptables` huerfanas.
 
+Si cambias el endpoint, el puerto, el DNS o la red, **vuelve a entregar** la
+configuración a cada peer: la que ya tiene no cambia sola. Al cambiar la red (por
+ejemplo de `10.20.0.x` a `10.30.0.x`) cada peer conserva su último número; si
+alguno queda con la IP del servidor, no se guarda nada hasta que le cambies la IP.
+
 ### Conectar un peer
 
 La configuración de cada peer lleva `DNS =`, asi que un cliente Linux necesita
@@ -215,16 +223,17 @@ La configuración de cada peer lleva `DNS =`, asi que un cliente Linux necesita
 
 ## Actualizar
 
-Desde `backend/`:
+Desde `backend/`, en este orden:
 
 ```bash
 git pull
-composer install --no-dev --optimize-autoloader
 sudo install -o root -g root -m 755 ../scripts/wg-manager.sh /usr/local/bin/wg-manager
+composer install --no-dev --optimize-autoloader
 ```
 
-El ultimo comando vuelve a instalar `wg-manager`: `git pull` no cambia la copia
-de `/usr/local/bin`.
+El segundo comando vuelve a instalar `wg-manager`: `git pull` no cambia la copia
+de `/usr/local/bin`. Va justo despues de `git pull` porque el backend nuevo
+necesita el script nuevo; no toques el panel entre uno y otro.
 
 ## Desarrollo
 

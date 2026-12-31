@@ -39,6 +39,13 @@ servidor y levantar la interfaz.
 
 ## Actualizar una instalación existente
 
+Para recibir los cambios del backend (incluido `wg-manager`, que hay que volver a
+instalar), sigue [Actualizar](backend/README.md#actualizar).
+
+Si vienes de una versión con todo en la raíz, sigue antes los pasos de abajo.
+
+### Carpetas nuevas
+
 Las aplicaciones se movieron de carpeta. En una instalación anterior, desde la
 raíz del repositorio y despues de `git pull`.
 
