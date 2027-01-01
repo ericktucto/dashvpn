@@ -45,6 +45,12 @@ server {
     listen 127.0.0.1:8080;
     root /var/www/dashvpn/frontend/dist;
 
+    # Solo se ejecuta codigo del propio panel y ninguna web puede incrustarlo.
+    # En connect-src va la url del backend, la misma que VITE_API_URL.
+    add_header Content-Security-Policy "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self' http://localhost:8980; form-action 'self'; base-uri 'none'; frame-ancestors 'none'" always;
+    add_header X-Content-Type-Options nosniff always;
+    add_header Referrer-Policy no-referrer always;
+
     location / {
         try_files $uri $uri/ /index.html;
     }
@@ -55,6 +61,9 @@ server {
 sudo ln -s /etc/nginx/sites-available/dashvpn-panel /etc/nginx/sites-enabled/
 sudo nginx -t && sudo systemctl reload nginx
 ```
+
+Si el panel abre pero no carga nada, revisa `connect-src`: con otra url del
+backend, el navegador bloquea las peticiones.
 
 Para entrar desde tu equipo, abre un tunel al panel y al backend, y visita
 `http://localhost:8080` (con `VITE_API_URL=http://localhost:8980`):
