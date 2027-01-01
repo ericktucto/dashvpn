@@ -15,6 +15,7 @@ import { getLink, type Peer } from '../services/fetch';
 import { reactive } from 'vue';
 import { toast } from 'vue-sonner';
 import { toastError } from '@/lib/errors';
+import { copyText } from '@/lib/clipboard';
 import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from '@/components/ui/input-group';
 
 defineProps<{
@@ -43,11 +44,9 @@ async function handleLink(peer: Peer) {
 }
 
 async function handleCopy(text: string) {
-    try {
-        // Fuera de https y localhost, navigator.clipboard no existe.
-        await navigator.clipboard.writeText(text)
+    if (await copyText(text)) {
         toast.success('Copiado')
-    } catch {
+    } else {
         toast.error('No se pudo copiar. Cópialo a mano.')
     }
 }
