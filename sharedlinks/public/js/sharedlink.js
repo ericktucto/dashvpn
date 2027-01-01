@@ -2,7 +2,8 @@
     const sharedlink = JSON.parse(document.getElementById('sharedlink').textContent)
 
     document.getElementById('download').addEventListener('click', () => {
-        const file = new Blob([sharedlink.contents], { type: "text/plain;charset=utf-8" })
+        // Con text/plain el navegador añade .txt a los nombres sin extensión.
+        const file = new Blob([sharedlink.contents], { type: "application/octet-stream" })
         const fileURL = URL.createObjectURL(file)
         const a = document.createElement("a")
         a.href = fileURL

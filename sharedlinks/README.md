@@ -517,6 +517,7 @@ Las pruebas necesitan las dependencias de desarrollo y, en Debian,
 ```bash
 composer install
 composer test
+node --test tests/js/*.test.mjs   # los scripts de las páginas, sin instalar nada más
 ```
 
 Usan `config.testing.yml`, con la base de datos en memoria y llaves que se generan

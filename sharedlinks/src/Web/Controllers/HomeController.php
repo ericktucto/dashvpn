@@ -4,8 +4,9 @@ namespace App\Web\Controllers;
 
 use App\Models\SharedLink;
 use Carbon\Carbon;
-use GuzzleHttp\Psr7\Response;
+use GuzzleHttp\Psr7\Utils;
 use Illuminate\Database\ConnectionResolverInterface;
+use League\Route\Http\Exception as HttpException;
 use Psr\Http\Message\ResponseInterface;
 use Touch\Http\Request;
 use Touch\Plugin\Twig\EngineTemplate;
@@ -14,6 +15,9 @@ final class HomeController
 {
     // Con más texto el QR no se lee bien a 300 px.
     private const int MAX_QR_BYTES = 1000;
+
+    // El mismo tope que pone nginx: esta ruta no pide firma, y leer un cuerpo mucho mayor agota la memoria.
+    private const int MAX_BODY_BYTES = 1024 * 1024;
 
     /**
      * @psalm-suppress PossiblyUnusedMethod
@@ -48,6 +52,12 @@ final class HomeController
         Request $request,
         array $args,
     ): ResponseInterface {
+        // Se lee como mucho un byte de más, para no cargar entero un cuerpo enorme.
+        $form = Utils::copyToString($request->getBody(), self::MAX_BODY_BYTES + 1);
+        if (strlen($form) > self::MAX_BODY_BYTES) {
+            throw new HttpException(413);
+        }
+
         $sharedLink = $this->findLink($args['slug']);
         // Antes de mirar el código: el de un link usado esta borrado.
         if ($sharedLink === null || $sharedLink->isUsed()) {
@@ -55,7 +65,7 @@ final class HomeController
         }
 
         $body = [];
-        parse_str($request->getBody()->getContents(), $body);
+        parse_str($form, $body);
 
         if (array_key_exists('otp', $body) === false) {
             return $this->twig->render('index', [

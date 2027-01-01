@@ -38,6 +38,8 @@
     })
     // Al volver atrás el navegador puede recuperar la página tal como estaba.
     window.addEventListener('pageshow', () => { sent = false })
+    // Al detener la carga la página sigue abierta. Los navegadores sin esta API tienen que recargar.
+    window.navigation?.addEventListener('navigateerror', () => { sent = false })
 
     render()
 })()
