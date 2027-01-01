@@ -13,5 +13,6 @@ export function str2Ip(ip: string): Ip {
     }
 }
 export function ip2Str(ip: Ip): string {
-    return `${ip.first}.${ip.second}.${ip.third}.${ip.fourth}`
+    // Un campo vacío es NaN: se deja en blanco. El formulario no se envía así.
+    return [ip.first, ip.second, ip.third, ip.fourth].map(n => Number.isNaN(n) ? '' : n).join('.')
 }

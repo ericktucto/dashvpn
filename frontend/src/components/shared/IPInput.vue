@@ -13,18 +13,18 @@ withDefaults(defineProps<{
 })
 
 function handleInput(value: number | string, type: keyof Ip) {
-    model.value[type] = parseInt((value as string)) ?? 0
+    model.value[type] = parseInt(value as string)
 }
 </script>
 <template>
     <div class="flex gap-1">
-        <Input type="number" :modelValue="modelValue.first" @update:modelValue="handleInput($event, 'first')" />
+        <Input type="number" required min="0" max="255" :modelValue="modelValue.first" @update:modelValue="handleInput($event, 'first')" />
         .
-        <Input type="number" :modelValue="modelValue.second" @update:modelValue="handleInput($event, 'second')" />
+        <Input type="number" required min="0" max="255" :modelValue="modelValue.second" @update:modelValue="handleInput($event, 'second')" />
         .
-        <Input type="number" :modelValue="modelValue.third" @update:modelValue="handleInput($event, 'third')" />
+        <Input type="number" required min="0" max="255" :modelValue="modelValue.third" @update:modelValue="handleInput($event, 'third')" />
         .
-        <Input type="number" :modelValue="modelValue.fourth" @update:modelValue="handleInput($event, 'fourth')"
+        <Input type="number" required min="0" max="255" :modelValue="modelValue.fourth" @update:modelValue="handleInput($event, 'fourth')"
             :disabled="disabledFourth" />
     </div>
 </template>

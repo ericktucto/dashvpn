@@ -59,7 +59,7 @@ async function handleSubmit() {
             post_down: post_down.value,
             'interface': selectedInterface.value
         });
-        toast.success('Server created')
+        toast.success('Servidor guardado')
         router.push('/server')
     } catch (error) {
         toastError(error)
@@ -113,13 +113,13 @@ onMounted(() => {
                 <div class="grid grid-cols-1 gap-4 mb-4">
                     <Label>Endpoint</Label>
                     <IPInput v-model="ip" />
-                    <Label>Listen Port</Label>
-                    <Input type="number" required v-model="listen_port" />
-                    <Label>Interface Address</Label>
+                    <Label>Puerto</Label>
+                    <Input type="number" required min="1" max="65535" v-model="listen_port" />
+                    <Label>Dirección de la interfaz</Label>
                     <IPInput v-model="address" disabled-fourth />
                     <Label>DNS</Label>
                     <IPInput v-model="dns" />
-                    <Label>Interface</Label>
+                    <Label>Interfaz de red</Label>
                     <NativeSelect class="w-full" v-model="selectedInterface">
                         <NativeSelectOption v-for="i in interfaces" :key="`${i}-option`" :value="i">{{ i }}
                         </NativeSelectOption>
