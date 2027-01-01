@@ -21,12 +21,10 @@ const guest = [
 ]
 
 export default async function (to: To) {
-    console.log("DEBUG", to.name);
     const isAuth = await isAuthenticated();
 
     // No autenticado → bloquear privadas
     if (!isAuth && !guest.includes(to.name as string)) {
-        console.log("DEBUG", 'login');
         return { name: 'auth@login' }
     }
 
