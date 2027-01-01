@@ -84,10 +84,11 @@ function revoke(mixed $slug, string $app = 'dashvpn', array $data = ['revoke' =>
     return upload($body, signedHeaders($body, $app), '/api/links/revoke');
 }
 
-// Crea un link como lo hace una aplicación: firma los datos y los envía.
+// Crea un link como lo hace una aplicación: firma los datos y los envía. Con `id` no hay
+// dos cuerpos iguales, que en el mismo segundo tendrían la misma firma.
 function share(array $data = [], string $app = 'dashvpn'): TestResponse
 {
-    $body = json_encode($data + ['name' => 'laptop.conf', 'contents' => 'secreto']);
+    $body = json_encode($data + ['name' => 'laptop.conf', 'contents' => 'secreto', 'id' => bin2hex(random_bytes(8))]);
 
     return upload($body, signedHeaders($body, $app));
 }

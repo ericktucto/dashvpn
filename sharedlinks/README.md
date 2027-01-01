@@ -240,12 +240,19 @@ El link que se entrega al visitante es la dirección publica del sitio seguida d
 `slug` (`$URL/9f1c2b7a...`), y se abre con el código `otp`. La aplicación no elige
 el `slug`: cada petición crea un link nuevo.
 
+Cada firma crea un solo link: para reintentar una petición, fírmala otra vez con la
+hora actual. Dos peticiones con el mismo cuerpo en el mismo segundo tienen la misma
+firma. Si tu aplicación puede enviarlas, añade al cuerpo un campo que cambie, por
+ejemplo `"id"` con un valor al azar: los campos que no están en la tabla se ignoran.
+
 | Respuesta | Causa |
 | --- | --- |
 | `401` | Falta una cabecera, la aplicación no esta dada de alta, la firma no vale o la hora difiere en más de 5 minutos |
 | `400` | El cuerpo no es JSON o no es UTF-8 |
 | `422` | Falta un campo o no vale; `errors` dice cual |
-| `413` | El cuerpo supera el limite del servidor web (1 MB en nginx) |
+| `409` | Esa firma ya se usó. Solo al crear un link |
+| `413` | El cuerpo pasa de 1 MB |
+| `415` | El `Content-Type` no es `application/json` |
 | `429` | La aplicación llego a su [tope de links](#limite-de-intentos); `Retry-After` dice cuántos segundos esperar |
 | `500` | Fallo de la instalación, por ejemplo una llave que no se puede leer. La causa sale en el log |
 
@@ -351,7 +358,8 @@ algunos intentos.
 La API (`/api/links`) tiene un tope por aplicación: 100 links seguidos, y se
 recupera uno cada 9 segundos. Como un link dura 15 minutos, una aplicación tiene
 como mucho unos 200 vivos. Cuentan todas las peticiones bien firmadas, tambien
-las que responden `400` o `422`; las que no pasan la firma no gastan nada.
+las que responden `400` o `422`; las que no pasan la firma o repiten una ya usada
+no gastan nada.
 Preguntar si un link se abrió tiene un tope aparte: 300 preguntas seguidas, y se
 recupera una cada 3 segundos. Anular links tambien: 100 seguidos, y se recupera
 uno cada 9 segundos.
@@ -398,6 +406,21 @@ composer install --no-dev --optimize-autoloader
 
 Con eso basta, sin migraciones ni cambios en `config.yml`, salvo que vengas de una
 de estas versiones.
+
+### Desde una versión que acepta firmas repetidas
+
+Si esta orden no escribe nada, te falta una migración:
+
+```bash
+sqlite3 sharedlinks.db .schema | grep signatures
+```
+
+Ejecutala justo despues de `git pull`: hasta entonces no se pueden crear links. No
+borra los guardados.
+
+```bash
+sqlite3 sharedlinks.db < databases/migrations/2027_01_01_18_00_00_create_signatures_table.sql
+```
 
 ### Desde una versión sin links de un solo uso
 

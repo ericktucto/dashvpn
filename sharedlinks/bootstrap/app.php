@@ -3,6 +3,7 @@
 require_once dirname(__DIR__) . '/vendor/autoload.php';
 
 use App\Api\Controllers\LinkController;
+use App\Api\Middlewares\ReplayMiddleware;
 use App\Api\Middlewares\SignatureMiddleware;
 use App\Services\PrunedRateLimitStorage;
 use App\Web\Controllers\HomeController;
@@ -51,11 +52,12 @@ $app->route()
     ));
 
 // El limite va despues de la firma: sin una firma valida no se gasta el tope de
-// ninguna aplicación ni se crean contadores. Como un link dura 15 minutos, cada
-// aplicación tiene como mucho unos 200 vivos.
+// ninguna aplicación ni se crean contadores, y tampoco repitiendo una ya usada. Como
+// un link dura 15 minutos, cada aplicación tiene como mucho unos 200 vivos.
 $app->route()
     ->post("/api/links", [LinkController::class, 'store'])
     ->middleware(new SignatureMiddleware($app->getContainer()))
+    ->middleware(new ReplayMiddleware($app->getContainer()))
     ->middleware(new RateLimit(
         $storage,
         'api-app',

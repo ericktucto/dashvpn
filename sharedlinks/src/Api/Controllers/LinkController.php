@@ -10,6 +10,7 @@ use Psr\Http\Message\ResponseInterface;
 use RuntimeException;
 use Touch\Http\Request;
 use Touch\Http\Response;
+use Touch\Http\ValidationException;
 
 final class LinkController
 {
@@ -58,6 +59,12 @@ final class LinkController
             'qr' => ['boolean'],
             'once' => ['boolean'],
         ]);
+        // La regla `boolean` no mira los campos opcionales que llegan vacíos.
+        foreach (['qr', 'once'] as $option) {
+            if (($data[$option] ?? null) === '') {
+                throw new ValidationException([$option => [ucfirst($option) . ' must be a boolean']]);
+            }
+        }
 
         $now = Carbon::now();
         $exp = $now->copy()->addMinutes(15);
