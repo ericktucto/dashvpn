@@ -58,7 +58,7 @@ onMounted(() => {
                 </AsideSheet>
                 <Button v-show="isAuth" @click="handleLogout">
                     <LogOutIcon />
-                    Logout
+                    Salir
                 </Button>
             </nav>
             <RouterView />

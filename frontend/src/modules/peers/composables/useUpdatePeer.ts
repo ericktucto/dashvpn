@@ -5,12 +5,12 @@ import { toastError } from "@/lib/errors"
 export async function handleUpdate(peer: Peer, newData: PutPeer) {
     const validIp = /^\d+\.\d+\.\d+\.\d+$/.test(newData.address)
     if (!validIp) {
-        toast.error('Address invalid')
+        toast.error('La IP no es válida')
         return null
     }
     try {
         const response = await putPeer(peer.slug, newData)
-        toast.info(response.data.message)
+        toast.info('Peer actualizado')
         return response.data.data
     } catch (error) {
         toastError(error)

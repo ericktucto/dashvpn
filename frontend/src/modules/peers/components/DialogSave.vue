@@ -56,15 +56,15 @@ function handleSave(name: string, allowedIps: string[], close: () => void) {
                 <div class="grid gap-4">
                     <Label>Nombre</Label>
                     <Input v-model="name" placeholder="Escribe el nombre del peer" />
-                    <Label>Interface Address</Label>
+                    <Label>Dirección IP</Label>
                     <Input v-model="nextIp" readonly />
-                    <Label>Ips permitidas</Label>
+                    <Label>IP permitidas</Label>
                     <AllowedIpButton v-model:allowed="allowedIps" />
                 </div>
                 <DialogFooter>
                     <div class="flex justify-between w-full mt-4">
                         <Button variant="outline" @click="close()">
-                            Cancel
+                            Cancelar
                         </Button>
                         <Button :disabled="!name" @click="handleSave(name, allowedIps, close)">
                             Guardar

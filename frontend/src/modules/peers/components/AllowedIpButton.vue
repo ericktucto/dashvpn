@@ -40,22 +40,22 @@ function handleSave(close: () => void) {
         <form>
             <DialogTrigger as-child>
                 <Button variant="outline" @click="handleOpen">
-                    <ShieldCheck /> Allowed Ips
+                    <ShieldCheck /> IP permitidas
                 </Button>
             </DialogTrigger>
             <DialogContent class="sm:max-w-[425px]">
                 <DialogHeader>
-                    <DialogTitle>Ips permitidas</DialogTitle>
+                    <DialogTitle>IP permitidas</DialogTitle>
                     <DialogDescription></DialogDescription>
                 </DialogHeader>
                 <div class="grid justify-center">
-                    <InstructionsStack v-model:instructions="ips" placeholder="Escribe un ip permitada"
+                    <InstructionsStack v-model:instructions="ips" placeholder="Escribe una IP permitida"
                         :readOnly="readOnly" />
                 </div>
                 <DialogFooter v-show="!readOnly">
                     <div class="flex justify-between w-full mt-4">
                         <Button variant="outline" @click="close()">
-                            Cancel
+                            Cancelar
                         </Button>
                         <Button @click="handleSave(close)">
                             Guardar

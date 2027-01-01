@@ -76,8 +76,8 @@ function handleSave(peer: Peer) {
                         <TableHead class="pl-8 w-[240px]">
                             NOMBRE DEL PEER
                         </TableHead>
-                        <TableHead>IP ADDRESS</TableHead>
-                        <TableHead>IP Permitidas</TableHead>
+                        <TableHead>DIRECCIÓN IP</TableHead>
+                        <TableHead>IP PERMITIDAS</TableHead>
                         <TableHead class="text-right pr-8 w-[300px]">
                             ACCIONES
                         </TableHead>

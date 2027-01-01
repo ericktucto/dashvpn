@@ -37,19 +37,19 @@ function handleAdd() {
                 @update:modelValue="handleInput($event, index)" @keydown.enter.prevent />
             <InputGroupAddon align="inline-end">
                 <ShieldCheck v-if="readOnly" />
-                <InputGroupButton v-else aria-label="Trash" title="Eliminar" size="icon-xs" @click="handleTrash(index)">
+                <InputGroupButton v-else aria-label="Eliminar" title="Eliminar" size="icon-xs" @click="handleTrash(index)">
                     <TrashIcon />
                 </InputGroupButton>
             </InputGroupAddon>
         </InputGroup>
-        <div v-show="instructions.length === 0" class="text-center">No hay items</div>
+        <div v-show="instructions.length === 0" class="text-center">No hay nada en la lista</div>
         <template v-if="!readOnly">
             <Separator class="my-4" />
             <InputGroup>
                 <InputGroupInput :placeholder="placeholder" v-model="newInstruction"
                     @keydown.enter.prevent="handleAdd" />
                 <InputGroupAddon align="inline-end">
-                    <InputGroupButton aria-label="Add" title="Agregar" size="icon-xs" @click="handleAdd">
+                    <InputGroupButton aria-label="Agregar" title="Agregar" size="icon-xs" @click="handleAdd">
                         <PlusIcon />
                     </InputGroupButton>
                 </InputGroupAddon>

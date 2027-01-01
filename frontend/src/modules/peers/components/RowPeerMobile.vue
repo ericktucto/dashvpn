@@ -74,7 +74,7 @@ async function onUpdatePeer(peer: Peer) {
         <CardContent :class="[editing ? 'grid' : 'hidden']" class="space-y-4">
             <Label>Nombre</Label>
             <Input v-model="form.name" />
-            <Label>Interface Address</Label>
+            <Label>Dirección IP</Label>
             <Input v-model="form.address" />
         </CardContent>
         <CardFooter>

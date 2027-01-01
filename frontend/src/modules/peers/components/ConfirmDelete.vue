@@ -30,8 +30,8 @@ const emit = defineEmits<{
 const nombre = ref('')
 
 function handleDelete(peer: Peer) {
-    deletePeer(peer.slug).then(res => {
-        toast.info(res.data.message)
+    deletePeer(peer.slug).then(() => {
+        toast.info('Peer eliminado')
         emit('deleted', peer)
     }).catch(toastError)
 }
@@ -68,13 +68,13 @@ function handleClose() {
                     <div class="flex justify-between w-full mt-4">
                         <DialogClose as-child>
                             <Button variant="outline">
-                                Cancel
+                                Cancelar
                             </Button>
                         </DialogClose>
                         <DialogClose as-child>
                             <Button type="submit" variant="destructive" :disabled="nombre != peer.name"
                                 @click="handleDelete(peer)">
-                                Delete
+                                Eliminar
                             </Button>
                         </DialogClose>
                     </div>

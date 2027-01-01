@@ -32,14 +32,14 @@ async function handleSubmit() {
 <template>
     <Card class="w-full max-w-sm">
         <CardHeader class="grid justify-items-center">
-            <CardTitle class="h-full row-span-2 grid items-center">Iniciar Sesion</CardTitle>
+            <CardTitle class="h-full row-span-2 grid items-center">Iniciar sesión</CardTitle>
         </CardHeader>
         <CardContent>
             <form id="loginform" @submit.prevent="handleSubmit">
                 <div class="grid w-full items-center gap-4">
                     <div class="flex flex-col space-y-1.5">
                         <Label for="email">Nombre de usuario</Label>
-                        <Input id="email" type="text" placeholder="username" required v-model.trim="username" />
+                        <Input id="email" type="text" placeholder="Escribe tu usuario" required v-model.trim="username" />
                     </div>
                     <div class="flex flex-col space-y-1.5">
                         <div class="flex items-center">
@@ -48,7 +48,7 @@ async function handleSubmit() {
                         <Input id="password" type="password" required v-model="password" />
                     </div>
                     <Button class="w-full" form="loginform">
-                        Login
+                        Entrar
                     </Button>
                 </div>
             </form>
